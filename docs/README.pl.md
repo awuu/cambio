@@ -77,7 +77,11 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów.
 Potrzebujesz Windows 10 lub 11, [Claude Desktop](https://claude.ai/download) i [Node.js 22 lub nowszego](https://nodejs.org).
 
 1. Pobierz **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** i uruchom.
-2. Otwórz **Cambio** z pulpitu.
+2. Kliknij **Zainstaluj**, a potem **Otwórz Cambio**.
+
+<p align="center"><img src="img/setup.png" width="380" alt="Okno instalatora Cambio"></p>
+
+Masz już Cambio? Ten sam plik je zaktualizuje, a konta, notatki i ustawienia zostaną. Usuniesz je w Windows: **Ustawienia → Aplikacje**. Konta Claude i czaty zostają.
 
 Ten plik buduje GitHub z kodu w tym repozytorium ([skrypt](../.github/build.ps1), [przebieg](../.github/workflows/release.yml)). Nie ma płatnego certyfikatu wydawcy, więc Windows może ostrzec o „nieznanym wydawcy”. Obok leży `SHA256SUMS.txt` z sumą kontrolną.
 

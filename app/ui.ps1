@@ -537,7 +537,7 @@ Set-FixedStyles
 
 $logoPath = Join-Path $Here 'claude-konta.png'
 if (Test-Path -LiteralPath $logoPath) {
-    $logo = New-Object Windows.Media.Imaging.BitmapImage([Uri]$logoPath)
+    $logo = New-Object Windows.Media.Imaging.BitmapImage; $logo.BeginInit(); $logo.CacheOption = 'OnLoad'; $logo.UriSource = [Uri]$logoPath; $logo.EndInit()   # OnLoad: plik nie jest zajety, wiec aktualizacja moze go podmienic
     $win.Icon = $logo; $ui.Logo.Source = $logo; $ui.TLogo.Source = $logo
 }
 

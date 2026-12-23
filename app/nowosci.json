@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.1.2",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Nowy instalator|Zwykłe okno zamiast czarnej konsoli. Znajduje Twoje Cambio i je aktualizuje.",
+    "New installer|A normal window instead of a black console. It finds your Cambio and updates it.",
+    "Новый установщик|Обычное окно вместо чёрной консоли. Находит ваш Cambio и обновляет его.",
+    "全新安装程序|普通窗口取代黑色控制台，会找到你的 Cambio 并更新。"
+   ],
+   [
+    "Odinstalowanie z Windows|Ustawienia Windows, Aplikacje, Cambio. Konta i czaty zostają.",
+    "Uninstall from Windows|Windows Settings, Apps, Cambio. Accounts and chats stay.",
+    "Удаление через Windows|Параметры Windows, «Приложения», Cambio. Аккаунты и чаты останутся.",
+    "可从 Windows 卸载|Windows 设置 → 应用 → Cambio。账户和对话都会保留。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.1",
   "date": "2026-12-23",
   "items": [

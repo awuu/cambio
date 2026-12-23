@@ -77,7 +77,11 @@
 需要 Windows 10 或 11、[Claude Desktop](https://claude.ai/download) 和 [Node.js 22 或更高版本](https://nodejs.org)。
 
 1. 下载 **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** 并运行。
-2. 从桌面打开 **Cambio**。
+2. 点击 **安装**，然后点击 **打开 Cambio**。
+
+<p align="center"><img src="img/setup.png" width="380" alt="Cambio 安装程序窗口"></p>
+
+已经安装了 Cambio？同一个文件会更新它，并保留你的账户、笔记和设置。要卸载，请打开 Windows 的 **设置 → 应用**。你的 Claude 账户和对话都会保留。
 
 该文件由 GitHub 根据本仓库的代码构建（[脚本](../.github/build.ps1)、[流程](../.github/workflows/release.yml)）。它没有付费的发布者证书，因此 Windows 可能会提示“未知发布者”。旁边的 `SHA256SUMS.txt` 提供校验和。
 

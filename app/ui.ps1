@@ -244,7 +244,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'pl'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; srvWatch = $false; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; srvWatch = $false; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
@@ -1427,7 +1427,7 @@ function Update-Settings {
     $a = Stack -H @(); Fill-Segments $a @(@('Wyłączone', 'off'), @('Powiadom', 'notify'), @('Przełącz sam', 'auto')) $script:cfg.watch { param($b, $e) $script:cfg.watch = $b.Tag; $script:notified = @{}; Save-Settings }
     $b = Stack -H @(); Fill-Segments $b @(@('80%', 80), @('90%', 90), @('95%', 95)) $script:cfg.threshold { param($b, $e) $script:cfg.threshold = [int]$b.Tag; $script:notified = @{}; Save-Settings }
     $ic = Stack -H @(); Fill-Segments $ic @(@('Automatycznie', 'auto'), @('Ostatnie', 'recent'), @('Mieszane', 'mixed')) $script:cfg.isleChats { param($b, $e) $script:cfg.isleChats = $b.Tag; Save-Settings; Update-Island }
-    $lg = Stack -H @(); Fill-Segments $lg @(@('Polski', 'pl'), @('English', 'en'), @('Русский', 'ru'), @('中文', 'zh')) $script:cfg.lang { param($b, $e) $script:cfg.lang = $b.Tag; Save-Settings; Set-Language; Set-FixedTexts; Update-Ui; Update-Settings; Build-TrayMenu }
+    $lg = Stack -H @(); Fill-Segments $lg $langs $script:cfg.lang { param($b, $e) Set-AppLang $b.Tag; Update-Settings }
     $seg = { param($x) return Box $x '#14FFFFFF' 9 '2' }
     $agent = { param($id, $name, $what)
         $t = New-Toggle (@($script:cfg.agents) -contains $id) { param($c, $e) $script:cfg.agents = @(@($script:cfg.agents) | Where-Object { $_ -ne $c.Tag }); if ($c.IsChecked) { $script:cfg.agents = @($script:cfg.agents) + $c.Tag }; Save-Settings }
@@ -2374,16 +2374,23 @@ function Watch-Limits {
 
 # ============================================================ Pierwszy start
 
+$langs = @(@('English', 'en'), @('Polski', 'pl'), @('Русский', 'ru'), @('中文', 'zh'))
 $RepoUrl = 'https://github.com/awuu/cambio'   # adres projektu na GitHubie; pusty = bez przycisku gwiazdki
 function Get-FirstName { foreach ($s in $script:state.Values) { if ($s.name) { return ([string]$s.name).Trim().Split(' ')[0] } }; return '' }
 function New-Field { param([string]$Label, [string]$Value, [int]$Max = 200) $t = New-Object Windows.Controls.TextBox; $t.Text = $Value; $t.MaxLength = $Max; $b = Box $t '#33000000' 8 '11,8' '0,5,0,0'; $b.BorderBrush = Brush '#26FFFFFF'; $b.BorderThickness = 1; $s = Stack @((Text $Label 12 '#B3EBEBF5'), $b) -Margin '0,12,0,0'; return @{ Box = $t; View = $s } }
+function Set-AppLang { param([string]$Lang) $script:cfg.lang = $Lang; Save-Settings; Set-Language; Set-FixedTexts; Update-Ui; Build-TrayMenu }
 function Show-Welcome {
+    param([string]$Name = $(if ($script:cfg.name) { $script:cfg.name } else { Get-FirstName }))
+    if ($script:hello) { $ui.Root.Children.Remove($script:hello) }
     $g = New-Object Windows.Controls.Grid; $g.Background = Brush '#B3000000'; [Windows.Controls.Grid]::SetColumnSpan($g, 2); $script:hello = $g
     $img = New-Object Windows.Controls.Image; $img.Source = $ui.Logo.Source; $img.Width = 46; $img.Height = 46; $img.HorizontalAlignment = 'Left'
-    $n = New-Field 'Jak masz na imię?' $(if ($script:cfg.name) { $script:cfg.name } else { Get-FirstName }) 24; $script:helloName = $n.Box
-    $go = Btn 'Zaczynamy' 'Primary' $null { Complete-Welcome }; $star = $(if ($RepoUrl) { Btn 'Daj gwiazdkę na GitHubie' 'Btn' $null { Start-Process $RepoUrl } })
-    $foot = Row $(if ($star) { $star } else { Text '' }) $go '0,20,0,0'
-    $b = Box (Stack @($img, (Text 'Witaj w Cambio' 20 '#F5F5F7' 'SemiBold' '0,12,0,0'), $n.View, $foot)) '#FF242428' 18 '26,24'; $b.Width = 400; $b.VerticalAlignment = 'Center'; $b.HorizontalAlignment = 'Center'; $b.BorderBrush = Brush '#26FFFFFF'; $b.BorderThickness = 1
+    $lg = Stack -H @(); Fill-Segments $lg $langs $script:cfg.lang { param($b, $e) $n = $script:helloName.Text; Set-AppLang $b.Tag; Show-Welcome $n }
+    $lb = Box $lg '#1AFFFFFF' 9 '2' '0,6,0,0'; $lb.HorizontalAlignment = 'Left'; $script:helloLang = $lg
+    $n = New-Field 'Jak masz na imię?' $Name 24; $script:helloName = $n.Box
+    $go = Btn 'Zaczynamy' 'Primary' $null { Complete-Welcome }; $go.HorizontalAlignment = 'Stretch'; $go.Margin = '0,22,0,0'
+    # Gwiazdka jest osobno, pod linia, zeby nikt nie kliknal jej zamiast «Zaczynamy».
+    $star = $(if ($RepoUrl) { $x = Btn 'Daj gwiazdkę na GitHubie' 'Btn' $null { Start-Process $RepoUrl }; $x.HorizontalAlignment = 'Center'; $x }); $ln = $(if ($star) { Line '0,22,0,18' })
+    $b = Box (Stack @($img, (Text 'Witaj w Cambio' 20 '#F5F5F7' 'SemiBold' '0,12,0,0'), (Text 'Język' 12 '#B3EBEBF5' 'Normal' '0,16,0,0'), $lb, $n.View, $go, $ln, $star)) '#FF242428' 18 '26,24'; $b.Width = 400; $b.VerticalAlignment = 'Center'; $b.HorizontalAlignment = 'Center'; $b.BorderBrush = Brush '#26FFFFFF'; $b.BorderThickness = 1
     [void]$g.Children.Add($b); [void]$ui.Root.Children.Add($g); $script:helloName.Add_KeyDown({ param($x, $e) if ($e.Key -eq 'Return') { Complete-Welcome } })
     [void]$g.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Input, [Action]{ [void]$script:helloName.Focus(); $script:helloName.CaretIndex = 99 })
 }

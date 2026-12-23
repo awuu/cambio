@@ -1,0 +1,86 @@
+[
+ {
+  "version": "1.1.1",
+  "date": "2026-12-23",
+  "items": [
+   [
+    "Emoji i kolor konta|Kliknij zdjęcie konta i wybierz «Emoji i kolor».",
+    "Account emoji and color|Click the account photo and choose “Emoji and color”.",
+    "Эмодзи и цвет аккаунта|Нажмите на фото аккаунта и выберите «Эмодзи и цвет».",
+    "账户表情和颜色|点击账户照片，选择“表情和颜色”。"
+   ],
+   [
+    "Ostry obraz na każdym monitorze|Wcześniej na monitorze z inną skalą ikony i tekst były poszarpane.",
+    "Sharp on every monitor|Icons and text used to look jagged on a monitor with a different scale.",
+    "Чёткое изображение на любом мониторе|Раньше на мониторе с другим масштабом значки и текст были неровными.",
+    "每台显示器都清晰|以前在缩放比例不同的显示器上，图标和文字有锯齿。"
+   ],
+   [
+    "Panel w telefonie przez Zaporę|Ustawienia, Panel i telefon, przycisk «Odblokuj».",
+    "Phone panel through the firewall|Settings, Panel and phone, the “Unlock” button.",
+    "Панель в телефоне через брандмауэр|Настройки, «Панель и телефон», кнопка «Разблокировать».",
+    "通过防火墙打开手机面板|设置 → 面板与手机 → “解锁”按钮。"
+   ],
+   [
+    "Samouczek|Ustawienia, Ogólne, przycisk «Pokaż».",
+    "Tutorial|Settings, General, the “Show” button.",
+    "Обучение|Настройки, «Общие», кнопка «Показать».",
+    "教程|设置 → 常规 → “显示”按钮。"
+   ]
+  ]
+ },
+ {
+  "version": "1.1.0",
+  "date": "2026-12-23",
+  "items": [
+   [
+    "Oś czasu projektu|Menu przy czacie albo wybrany folder. Pokazuje, co i kiedy było robione.",
+    "Project timeline|In the chat menu or a selected folder. Shows what was done and when.",
+    "Хронология проекта|В меню чата или в выбранной папке. Показывает, что и когда было сделано.",
+    "项目时间线|在聊天菜单或选中的文件夹中，显示何时做了什么。"
+   ],
+   [
+    "Porównanie kopii czatu|Czaty, Podobne, Porównaj. Dwie kopie widać obok siebie.",
+    "Compare chat copies|Chats, Similar, Compare. Two copies side by side.",
+    "Сравнение копий чата|Чаты, Похожие, Сравнить. Две копии рядом.",
+    "比较聊天副本|聊天 → 相似 → 比较，两个副本并排显示。"
+   ],
+   [
+    "Czaty w telefonie|Przycisk «W telefonie» pokazuje czaty z włączonym Remote Control.",
+    "Chats on your phone|The “On phone” button lists chats with Remote Control on.",
+    "Чаты в телефоне|Кнопка «В телефоне» показывает чаты с включённым Remote Control.",
+    "手机上的聊天|“手机上”按钮列出已开启 Remote Control 的聊天。"
+   ],
+   [
+    "Powiadomienie na telefon|Gdy Claude skończy, a Ciebie nie ma przy komputerze. Włączysz w Ustawieniach, Powiadomienia.",
+    "Phone notifications|When Claude finishes and you are away. Turn it on in Settings, Notifications.",
+    "Уведомления на телефон|Когда Claude закончил, а вас нет за компьютером. Включается в настройках, раздел «Уведомления».",
+    "手机通知|Claude 完成而您不在电脑旁时通知。在设置 → 通知中开启。"
+   ],
+   [
+    "Stan serwera|Miejsce, pamięć i aplikacje. Ustawienia, Panel i telefon.",
+    "Server status|Disk, memory and apps. Settings, Panel and phone.",
+    "Состояние сервера|Диск, память и приложения. Настройки, «Панель и телефон».",
+    "服务器状态|磁盘、内存和应用。设置 → 面板和手机。"
+   ],
+   [
+    "Komputer nie zasypia, gdy Claude pracuje|Działa przy podłączonym zasilaniu. Wyłączysz w Ustawieniach.",
+    "The computer stays awake while Claude works|Only when plugged in. You can turn it off in Settings.",
+    "Компьютер не засыпает, пока Claude работает|Только при питании от сети. Можно выключить в настройках.",
+    "Claude 工作时电脑不会休眠|仅在接通电源时有效，可在设置中关闭。"
+   ],
+   [
+    "Blokada PIN-em|Wyłączona, dopóki jej nie włączysz w Ustawieniach.",
+    "PIN lock|Off until you turn it on in Settings.",
+    "Блокировка PIN-кодом|Выключена, пока вы не включите её в настройках.",
+    "PIN 锁|默认关闭，可在设置中开启。"
+   ],
+   [
+    "Usuwanie zdjęcia konta|Kliknij zdjęcie i wybierz «Usuń zdjęcie».",
+    "Remove an account photo|Click the photo and choose “Remove photo”.",
+    "Удаление фото аккаунта|Нажмите на фото и выберите «Удалить фото».",
+    "删除账户照片|点击照片并选择“删除照片”。"
+   ]
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+# Your accounts, chats, limits, keys and logs. Never commit these.
+data/
+accounts.json
+.env
+.env.*
+*.key
+*.pem
+*.log
+*.lnk
+*.bak
+wydania/
+klucz-wydania*
+
+# Author tools: tests, demo pictures, release script. Kept only on the author's computer.
+tools/

@@ -1,0 +1,14 @@
+services:
+  cambio:
+    build: .
+    image: cambio-panel:latest
+    container_name: cambio-panel
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    env_file: .env
+    volumes: ["./data:/data"]
+    # Tylko lokalnie; HTTPS i sprawdzenie tozsamosci daje "tailscale serve".
+    ports: ["127.0.0.1:8377:8377"]

@@ -13,3 +13,6 @@ klucz-wydania*
 
 # Author tools: tests, demo pictures, release script. Kept only on the author's computer.
 tools/
+
+# Built installer
+dist/

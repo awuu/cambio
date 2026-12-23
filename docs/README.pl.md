@@ -76,9 +76,12 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów.
 
 Potrzebujesz Windows 10 lub 11, [Claude Desktop](https://claude.ai/download) i [Node.js 22 lub nowszego](https://nodejs.org).
 
-1. Kliknij powyżej **Code → Download ZIP** i rozpakuj plik.
-2. Kliknij dwa razy **Install.cmd**.
-3. Otwórz **Cambio** z pulpitu.
+1. Pobierz **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** i uruchom.
+2. Otwórz **Cambio** z pulpitu.
+
+Ten plik buduje GitHub z kodu w tym repozytorium ([skrypt](../.github/build.ps1), [przebieg](../.github/workflows/release.yml)). Nie ma płatnego certyfikatu wydawcy, więc Windows może ostrzec o „nieznanym wydawcy”. Obok leży `SHA256SUMS.txt` z sumą kontrolną.
+
+Wolisz pliki źródłowe? Kliknij powyżej **Code → Download ZIP**, rozpakuj i kliknij dwa razy **Install.cmd**.
 
 <a id="privacy"></a>
 

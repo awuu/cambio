@@ -1,6 +1,9 @@
 ﻿# Installs Cambio for the current user. No administrator rights needed. Running it again updates the files and keeps your data.
-param([string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\Cambio'), [switch]$NoShortcut, [switch]$NoStart)
+param([string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\Cambio'), [switch]$NoShortcut, [switch]$NoStart, [switch]$CheckOnly)
 $ErrorActionPreference = 'Stop'
+if ($CheckOnly) {   # used by the release build: every script must parse
+    $bad = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter *.ps1 | Where-Object { $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e); $e.Count }); Write-Host "Checked, errors: $($bad.Count)"; exit $bad.Count
+}
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { Write-Host 'Node.js is missing. Install the LTS version from https://nodejs.org and run this file again.' -ForegroundColor Yellow; exit 1 }
 $v = [string](& $node.Source --version); if ($v -match '^v(\d+)' -and [int]$Matches[1] -lt 22) { Write-Host "Node.js $v is too old. Cambio needs version 22 or newer: https://nodejs.org" -ForegroundColor Yellow; exit 1 }

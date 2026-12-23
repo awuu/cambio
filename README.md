@@ -76,9 +76,12 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors.
 
 You need Windows 10 or 11, [Claude Desktop](https://claude.ai/download) and [Node.js 22 or newer](https://nodejs.org).
 
-1. Click **Code → Download ZIP** above and extract the file.
-2. Double-click **Install.cmd**.
-3. Open **Cambio** from the desktop.
+1. Download **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** and run it.
+2. Open **Cambio** from the desktop.
+
+GitHub builds this file from the code in this repository ([build script](.github/build.ps1), [workflow](.github/workflows/release.yml)). It has no paid publisher certificate, so Windows may show an “unknown publisher” warning. `SHA256SUMS.txt` next to it holds the checksum.
+
+Prefer the source? Click **Code → Download ZIP** above, extract it and double-click **Install.cmd**.
 
 <a id="privacy"></a>
 

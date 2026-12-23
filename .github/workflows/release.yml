@@ -1,0 +1,40 @@
+# A tag such as v1.1.1 builds Cambio-Setup.exe on GitHub, from exactly the files of that tag, and publishes it.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions: {}
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write       # create the release
+      id-token: write       # sign the attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag must match the app version
+        shell: pwsh
+        run: if ("v$((Get-Content app/wersja.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and app/wersja.json differ' }
+      - name: Build
+        shell: powershell
+        run: .\.github\build.ps1 -Out dist -Commit $env:GITHUB_SHA
+      - name: Test install
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Cambio-Setup.exe -ArgumentList '-CheckOnly' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode) { throw "Setup failed: $($p.ExitCode)" }
+      # Signed proof that the file was built here from this commit. GitHub offers it only for public repositories.
+      - name: Attest
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/Cambio-Setup.exe
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Cambio-Setup.exe dist/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --title "Cambio $env:GITHUB_REF_NAME" --notes "Download **Cambio-Setup.exe** and run it. Built by GitHub from commit $env:GITHUB_SHA. SHA256SUMS.txt holds the checksum."

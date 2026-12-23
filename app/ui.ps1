@@ -276,6 +276,7 @@ function L {
     if ($script:langHit.Count -gt 3000) { $script:langHit.Clear() }
     $script:langHit[$T] = $v; return $v
 }
+if ($testMode) { $script:cfg.lang = 'pl' }
 Set-Language
 function Save-Settings { if (-not $testMode) { [IO.File]::WriteAllText($SettingsPath, ([pscustomobject]$script:cfg | ConvertTo-Json), $Utf8) } }
 
@@ -1432,7 +1433,8 @@ function Update-Settings {
         $t = New-Toggle (@($script:cfg.agents) -contains $id) { param($c, $e) $script:cfg.agents = @(@($script:cfg.agents) | Where-Object { $_ -ne $c.Tag }); if ($c.IsChecked) { $script:cfg.agents = @($script:cfg.agents) + $c.Tag }; Save-Settings }
         $t.Tag = $id; New-Setting $name $(if (@($script:stats.agents | Where-Object { $_ -and $_.id -eq $id -and $_.signedIn }).Count) { $what } else { "$what Niezalogowany, więc ukryty." }) $t }
     Fill-Segments $ui.SetSeg @(@('Ogólne', 'main'), @('Wyspa', 'isle'), @('Konta i limity', 'acc'), @('Powiadomienia', 'note'), @('Panel i telefon', 'web'), @('Kopia i aktualizacje', 'safe')) $script:setTab { param($b, $e) $script:setTab = $b.Tag; Update-Settings; $ui.PageSettings.ScrollToTop() }
-    $nm = New-Object Windows.Controls.TextBox; $nm.Text = $script:cfg.name; $nm.MaxLength = 24; $nm.Width = 150; $nm.Add_TextChanged({ param($x, $e) if ($x.Text.Trim() -ne $script:cfg.name) { $script:cfg.name = $x.Text.Trim(); Save-Settings } }); $nm.Add_KeyDown({ param($x, $e) if ($e.Key -eq 'Return') { [Windows.Input.Keyboard]::ClearFocus() } })
+    $nm = New-Object Windows.Controls.TextBox; $nm.Text = $script:cfg.name; $nm.MaxLength = 24; $nm.Width = 150; $ok = Text 'Zapisano' 12 '#30D158' 'Normal' '0,0,12,0'; $ok.VerticalAlignment = 'Center'; $ok.Visibility = 'Hidden'; $nm.Tag = $ok
+    $nm.Add_TextChanged({ param($x, $e) if ($x.Text.Trim() -ne $script:cfg.name) { $script:cfg.name = $x.Text.Trim(); Save-Settings; $x.Tag.Visibility = 'Visible'; $script:savedMark = @{ El = $x.Tag; Until = (Get-Date).AddSeconds(2) } } }); $nm.Add_KeyDown({ param($x, $e) if ($e.Key -eq 'Return') { [Windows.Input.Keyboard]::ClearFocus() } })
     $rows = switch ($script:setTab) {
         'isle' {
             , (New-Group @(
@@ -1460,7 +1462,7 @@ function Update-Settings {
         'safe' { foreach ($g in @(Get-SafeRows)) { , (New-Group $g) } }
         default {
             , (New-Group @(
-                (New-Setting 'Twoje imię' 'Panel wita nim po otwarciu.' (Box $nm '#33000000' 8 '10,7')),
+                (New-Setting 'Twoje imię' 'Widać je w raporcie PDF, w zapisanych czatach i w nazwie kopii.' (Stack -H @($ok, (Box $nm '#33000000' 8 '10,7')))),
                 (New-Setting 'Język' 'Obejmuje też wyspę, powiadomienia i panel w telefonie.' (& $seg $lg)),
                 (New-Setting 'Uruchamiaj z Windows' 'Startuje w tle, z ikoną przy zegarze.' (New-Toggle (Test-Path -LiteralPath $startupLnk) { param($c, $e) Set-AutoStart ([bool]$c.IsChecked) })),
                 (New-Setting 'Samouczek' 'Krótko pokazuje, co gdzie jest.' (Btn 'Pokaż' 'Btn' $null { Start-Tour })),
@@ -2558,6 +2560,7 @@ $timer.Add_Tick({
         elseif ($script:closeAt -and (Get-Date) -gt $script:closeAt.At) { $c = $script:closeAt; $script:closeAt = $null; Start-Job2 'close' 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $SelfPath + '"'), '-Switch', ('"' + $c.Id + '"'), '-CloseOnly') }
         if ($script:busyUntil -and (Get-Date) -gt $script:busyUntil -and $ui.Overlay.Visibility -eq 'Visible') { Close-Sheet; Show-Sheet -Title 'To trwa za długo' -Msg 'Przerwałem czekanie. Spróbuj jeszcze raz.' -Ok 'OK' -NoCancel }
         if ($script:cfg.webMode -eq 'lan') { $st = $(if (Test-Path -LiteralPath $LanPath) { (Get-Item -LiteralPath $LanPath).LastWriteTimeUtc.Ticks } else { 0 }); if ($st -ne $script:lanSeen) { $script:lanSeen = $st; Update-Settings } }
+        if ($script:savedMark -and (Get-Date) -gt $script:savedMark.Until) { $script:savedMark.El.Visibility = 'Hidden'; $script:savedMark = $null }
         Step-Toast; Set-IslandVisibility
         Step-MailLink; Watch-Turns; Step-ToastQueue; Step-PhoneNotes; Step-Hello; Step-Lock
         if ((Step-Clipboard) -and $script:isleOpen -and $script:isleTab -eq 'clip') { Update-IsleBody }

@@ -76,9 +76,12 @@
 
 Нужны Windows 10 или 11, [Claude Desktop](https://claude.ai/download) и [Node.js 22 или новее](https://nodejs.org).
 
-1. Нажмите **Code → Download ZIP** выше и распакуйте файл.
-2. Дважды щёлкните **Install.cmd**.
-3. Откройте **Cambio** с рабочего стола.
+1. Скачайте **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** и запустите.
+2. Откройте **Cambio** с рабочего стола.
+
+Этот файл собирает GitHub из кода этого репозитория ([скрипт](../.github/build.ps1), [процесс](../.github/workflows/release.yml)). У него нет платного сертификата издателя, поэтому Windows может предупредить о «неизвестном издателе». Рядом лежит `SHA256SUMS.txt` с контрольной суммой.
+
+Предпочитаете исходники? Нажмите **Code → Download ZIP** выше, распакуйте и дважды щёлкните **Install.cmd**.
 
 <a id="privacy"></a>
 

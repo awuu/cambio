@@ -193,14 +193,10 @@ $script:edge = $null; $script:edgeLast = ''; $script:edgeShown = ''
 function New-Edge {
     $w = New-Object Windows.Window; $w.WindowStyle = 'None'; $w.AllowsTransparency = $true; $w.Background = 'Transparent'; $w.ShowInTaskbar = $false; $w.ShowActivated = $false; $w.Topmost = $true; $w.ResizeMode = 'NoResize'; $w.Focusable = $false; $w.Left = -9000; $w.Width = 400; $w.Height = 20; $w.Title = 'Cambio'
     $line = New-Object Windows.Controls.Border; $line.Height = 3; $line.VerticalAlignment = 'Top'; $t = New-Object Windows.Controls.TextBlock; $t.FontSize = 11; $t.FontFamily = 'Segoe UI'; $t.FontWeight = 'SemiBold'
-    $tag = New-Object Windows.Controls.Border; $tag.CornerRadius = '0,0,6,6'; $tag.Padding = '9,1,9,2'; $tag.HorizontalAlignment = 'Right'; $tag.VerticalAlignment = 'Top'; $tag.Margin = '0,0,154,0'; $tag.Child = $t
-    $g = New-Object Windows.Controls.Grid; [void]$g.Children.Add($line); [void]$g.Children.Add($tag); $w.Content = $g; return @{ W = $w; Line = $line; Tag = $tag; Text = $t; H = [IntPtr]::Zero }
+    $tag = New-Object Windows.Controls.Border; $tag.CornerRadius = '0,0,6,6'; $tag.Padding = '9,1,9,2'; $tag.HorizontalAlignment = 'Right'; $tag.VerticalAlignment = 'Top'; $tag.Margin = '0,0,300,0'; $dot = New-Object Windows.Shapes.Ellipse; $dot.Width = 7; $dot.Height = 7; $dot.Margin = '0,1,6,0'; $dot.VerticalAlignment = 'Center'; $t.Foreground = [Windows.Media.Brushes]::White; $s = New-Object Windows.Controls.StackPanel; $s.Orientation = 'Horizontal'; [void]$s.Children.Add($dot); [void]$s.Children.Add($t); $tag.Child = $s; $line.Background = $tag.Background = [Windows.Media.Brushes]::Black
+    $g = New-Object Windows.Controls.Grid; [void]$g.Children.Add($line); [void]$g.Children.Add($tag); $w.Content = $g; return @{ W = $w; Line = $line; Dot = $dot; Text = $t; H = [IntPtr]::Zero }
 }
-function Set-EdgeLook {
-    param($E, $Account)
-    $b = Get-Badge $Account.Id; $c = [Windows.Media.ColorConverter]::ConvertFromString($(if ($b) { $b.color } else { Get-AccountColor $Account })); $f = New-Object Windows.Media.SolidColorBrush($c); $E.Line.Background = $f; $E.Tag.Background = $f; $E.Text.Text = $Account.Label
-    $E.Text.Foreground = $(if (0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B -gt 150) { [Windows.Media.Brushes]::Black } else { [Windows.Media.Brushes]::White })
-}
+function Set-EdgeLook { param($E, $Account) $b = Get-Badge $Account.Id; $E.Dot.Fill = Ink $(if ($b) { $b.color } else { Get-AccountColor $Account }); $E.Text.Text = $Account.Label }
 function Hide-Edge { if ($script:edgeShown) { $script:edge.W.Hide(); $script:edgeShown = '' } }
 function Step-Edge {
     if (-not $script:cfg.edge -or $script:Accounts.Count -lt 2 -or -not $script:openPids.Count) { $script:edgeLast = ''; Hide-Edge; return }
@@ -282,28 +278,53 @@ function Complete-Rtk {
 }
 function Complete-More { param([string]$Key, [string]$Txt) $r = $null; try { $r = $Txt | ConvertFrom-Json } catch { }; if (-not $r) { $r = [pscustomobject]@{ ok = $false; error = 'brak odpowiedzi' } }; if ($Key -eq 'rtk') { Complete-Rtk $r } else { Complete-Spike $r } }
 function New-RtkTile { param([string]$Label, [string]$Value, [string]$Color = '#F5F5F7') $v = Text '' 26 $Color 'SemiBold' '0,4,0,0'; $v.Text = $Value; $v.FontFamily = 'Segoe UI Variable Display, Segoe UI'; return New-Card (Stack @((Text $Label 12.5 '#9CEBEBF5'), $v)) }
+$script:rtkRange = '30'; $ui.RtkFrom.Text = (Get-Date).AddDays(-60).ToString('dd.MM.yyyy'); $ui.RtkTo.Text = (Get-Date).ToString('dd.MM.yyyy')
+foreach ($n in 'RtkFrom', 'RtkTo') { $ui[$n].Add_LostFocus({ Update-Rtk }); $ui[$n].Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { Update-Rtk } }) }
+function Get-RtkRange {
+    # Od, do. Nigdy przed pierwszym dniem z danymi ani po dzisiejszym. Zle wpisane daty: nic.
+    $today = (Get-Date).Date; $first = @(@($script:rtk.days | Where-Object { $_ } | ForEach-Object { [string]$_.d }) + $today.ToString('yyyy-MM-dd') | Sort-Object)[0]; $first = [datetime]::ParseExact($first, 'yyyy-MM-dd', $inv)
+    switch ($script:rtkRange) { 'today' { return @($today, $today) } '7' { return @($today.AddDays(-6), $today) } '30' { return @($today.AddDays(-29), $today) } 'all' { return @($first, $today) } }
+    $d = @(); foreach ($t in $ui.RtkFrom.Text, $ui.RtkTo.Text) { $v = [datetime]::MinValue; if (-not [datetime]::TryParseExact($t.Trim(), 'dd.MM.yyyy', $inv, 'None', [ref]$v)) { return $null }; $d += $v }
+    if ($d[0] -gt $d[1]) { return $null }; if ($d[0] -lt $first) { $d[0] = $first }; if ($d[1] -gt $today) { $d[1] = $today }; if ($d[0] -gt $d[1]) { $d[0] = $d[1] }; return $d
+}
+function Get-RtkSum {
+    param($Range)
+    $a = $Range[0].ToString('yyyy-MM-dd'); $b = $Range[1].ToString('yyyy-MM-dd'); $o = @{ T = 0.0; I = 0.0; N = 0; Top = @() }
+    foreach ($d in @($script:rtk.days)) { if ($d -and $d.d -ge $a -and $d.d -le $b) { $o.T += $d.t; $o.I += $d.i; $o.N += $d.n } }
+    if ($null -ne $script:rtk.rows) { $h = @{}; foreach ($r in $script:rtk.rows) { if ($r.d -ge $a -and $r.d -le $b) { $x = $h[$r.c]; if (-not $x) { $x = [pscustomobject]@{ c = [string]$r.c; n = 0; t = 0.0 }; $h[$r.c] = $x }; $x.n += $r.n; $x.t += $r.t } }; $o.Top = @($h.Values | Sort-Object t -Descending | Select-Object -First 8) }
+    elseif ($script:rtkRange -eq 'all') { $o.Top = @($script:rtk.top | Where-Object { $_ }) }
+    return $o
+}
 function New-RtkChart {
-    # Ostatnie 30 dni, takze te bez polecen.
-    param($Days)
-    $h = @{}; foreach ($d in @($Days)) { if ($d) { $h[[string]$d.d] = $d } }; $list = @(29..0 | ForEach-Object { $k = (Get-Date).Date.AddDays(-$_); @{ D = $k; V = [double]$h[$k.ToString('yyyy-MM-dd')].t; N = [int]$h[$k.ToString('yyyy-MM-dd')].n } }); $max = [Math]::Max(1.0, ($list | ForEach-Object { $_.V } | Measure-Object -Maximum).Maximum)
-    $g = New-Object Windows.Controls.Primitives.UniformGrid; $g.Rows = 1; $g.Height = 96; $g.Margin = '-2,12,-2,0'
-    foreach ($x in $list) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = '3,3,0,0'; $b.VerticalAlignment = 'Bottom'; $b.Height = $(if ($x.V -gt 0) { [Math]::Max(3, 96 * $x.V / $max) } else { 2 }); $b.Background = Brush $(if ($x.V -gt 0) { '#30D158' } else { '#24FFFFFF' }); $c = New-Object Windows.Controls.Grid; $c.Margin = '2,0'; $c.Background = Brush '#01000000'; [void]$c.Children.Add($b); $c.ToolTip = "$($x.D.ToString('d MMMM', $pl))`n$(Fmt $x.V)"; [void]$g.Children.Add($c) }
-    return New-Card (Stack @((Text 'Zaoszczędzone tokeny, ostatnie 30 dni' 12.5 '#9CEBEBF5'), $g, (Row (Text $list[0].D.ToString('d MMM', $pl) 11 '#80EBEBF5') (Text 'Dzisiaj' 11 '#80EBEBF5') '0,6,0,0')))
+    # Takze dni bez polecen. Dla «Dzisiaj» caly tydzien, a wczesniejsze dni sa przygaszone.
+    param($Range)
+    $today = (Get-Date).Date; $from = $(if ($script:rtkRange -eq 'today') { $today.AddDays(-6) } else { $Range[0] }); $h = @{}; foreach ($d in @($script:rtk.days)) { if ($d) { $h[[string]$d.d] = $d } }
+    $list = @(for ($k = $from; $k -le $Range[1]; $k = $k.AddDays(1)) { @{ D = $k; V = [double]$h[$k.ToString('yyyy-MM-dd')].t } }); $max = [Math]::Max(1.0, ($list | ForEach-Object { $_.V } | Measure-Object -Maximum).Maximum); $gap = $(if ($list.Count -gt 60) { 0.5 } elseif ($list.Count -gt 35) { 1 } else { 2 })
+    $g = New-Object Windows.Controls.Primitives.UniformGrid; $g.Rows = 1; $g.Height = 96; $g.Margin = "-$gap,12,-$gap,0"
+    foreach ($x in $list) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = '3,3,0,0'; $b.VerticalAlignment = 'Bottom'; $b.MaxWidth = 90; $b.Height = $(if ($x.V -gt 0) { [Math]::Max(3, 96 * $x.V / $max) } else { 2 }); $b.Background = Brush $(if ($x.V -gt 0) { '#30D158' } else { '#24FFFFFF' }); if ($script:rtkRange -eq 'today' -and $x.D -ne $today) { $b.Opacity = 0.4 }; $c = New-Object Windows.Controls.Grid; $c.Margin = "$gap,0"; $c.Background = Brush '#01000000'; [void]$c.Children.Add($b); $c.ToolTip = "$($x.D.ToString('d MMMM', $pl))`n$(Fmt $x.V)"; [void]$g.Children.Add($c) }
+    $last = $(if ($Range[1] -eq $today) { 'Dzisiaj' } else { $Range[1].ToString('d MMM', $pl) })
+    return New-Card (Stack @((Text 'Zaoszczędzone tokeny, dzień po dniu' 12.5 '#9CEBEBF5'), $g, (Row (Text $list[0].D.ToString('d MMM', $pl) 11 '#80EBEBF5') (Text $last 11 '#80EBEBF5') '0,6,0,0')))
 }
 function Update-Rtk {
     $script:pageKey['Rtk'] = Get-PageKey 'Rtk'; $p = $ui.RtkBody.Children; $p.Clear(); $r = $script:rtk; $busy = [bool]$script:jobs['rtk'] -and $script:rtkDo -ne 'status'
     if (-not $testMode -and -not $script:jobs['rtk'] -and ((Get-Date) - $script:rtkAt).TotalMinutes -gt 2) { Start-Rtk }
     if ($script:rtkErr) { [void]$p.Add((Wrap $script:rtkErr 13 '#FF6B61' '4,14,0,0')) }
+    $ui.RtkBar.Visibility = $(if ($r.installed) { 'Visible' } else { 'Collapsed' })
     if (-not $r) { [void]$p.Add((Text 'Sprawdzam RTK...' 13 '#9CEBEBF5' 'Normal' '4,18,0,0')); return }
     if (-not $r.installed) {
         $b = Btn $(if ($busy) { 'Instaluję...' } else { 'Zainstaluj RTK' }) 'Primary' $null { Start-Rtk 'install' }; $b.IsEnabled = -not $busy; $b.HorizontalAlignment = 'Left'; $b.Margin = '0,16,0,0'
         $c = New-Card (Stack @((Text 'Oszczędzaj tokeny' 17 '#F5F5F7' 'SemiBold'), (Wrap 'RTK to darmowy program, który skraca wyniki poleceń, zanim przeczyta je Claude. Limit wystarcza wtedy na dłużej.' 13 '#D9EBEBF5' '0,8,0,0'), (Wrap 'Cambio pobierze od autorów 6 MB z GitHub, sprawdzi sumę kontrolną, doda RTK do ścieżki Windows i podłączy go do Claude Code. Możesz to w każdej chwili cofnąć.' 12.5 '#9CEBEBF5' '0,8,0,0'), (Wrap 'Claude widzi skrócone wyniki, więc czasem musi poprosić o pełne.' 12.5 '#9CEBEBF5' '0,8,0,0'), $b)) '20,18'; $c.Margin = '0,14,0,0'; [void]$p.Add($c)
         $l = Text 'rtk-ai/rtk na GitHub, licencja Apache 2.0' 12 '#80EBEBF5' 'Normal' '4,10,0,0'; $l.Cursor = 'Hand'; $l.TextDecorations = 'Underline'; $l.Add_MouseLeftButtonUp({ Start-Process 'https://github.com/rtk-ai/rtk' }); [void]$p.Add($l); return
     }
-    $today = [double](@($r.days | Where-Object { $_ -and $_.d -eq (Get-Date).ToString('yyyy-MM-dd') })[0]).t
-    $g = New-TileGrid @((New-RtkTile 'Zaoszczędzone tokeny' (Fmt $r.saved) '#30D158'), (New-RtkTile 'O tyle krótsze wyniki' ('{0:0}%' -f $r.pct)), (New-RtkTile 'Dzisiaj' (Fmt $today)), (New-RtkTile 'Polecenia' (Fmt-Full $r.count))) 4; [void]$p.Add($g)
-    if ($r.count) { [void]$p.Add((New-RtkChart $r.days)) } else { [void]$p.Add((Text 'Liczby pojawią się po pierwszych poleceniach Claude.' 13 '#9CEBEBF5' 'Normal' '4,8,0,0')) }
-    $top = @($r.top | Where-Object { $_ }); if ($top.Count) {
+    Fill-Segments $ui.RtkRanges @(@('Dzisiaj', 'today'), @('7 dni', '7'), @('30 dni', '30'), @('Wszystko', 'all'), @('Zakres dat', 'custom')) $script:rtkRange { param($b, $e) $script:rtkRange = $b.Tag; Update-Rtk }
+    $ui.RtkDates.Visibility = $(if ($script:rtkRange -eq 'custom') { 'Visible' } else { 'Collapsed' }); $range = Get-RtkRange; $s = @{ Top = @() }
+    if (-not $range) { [void]$p.Add((Text 'Wpisz daty w formacie 01.12.2026' 13 '#F2C08A' 'Normal' '4,14,0,0')) }
+    else {
+        $s = Get-RtkSum $range; $side = $(if ($script:rtkRange -eq 'all') { New-RtkTile 'Dzisiaj' (Fmt (Get-RtkSum @((Get-Date).Date, (Get-Date).Date)).T) } else { New-RtkTile 'Razem' (Fmt $r.saved) })
+        $g = New-TileGrid @((New-RtkTile 'Zaoszczędzone tokeny' (Fmt $s.T) '#30D158'), (New-RtkTile 'O tyle krótsze wyniki' ('{0:0}%' -f $(if ($s.I) { 100 * $s.T / $s.I } else { 0 }))), (New-RtkTile 'Polecenia' (Fmt-Full $s.N)), $side) 4; [void]$p.Add($g)
+        if ($r.count) { [void]$p.Add((New-RtkChart $range)) } else { [void]$p.Add((Text 'Liczby pojawią się po pierwszych poleceniach Claude.' 13 '#9CEBEBF5' 'Normal' '4,8,0,0')) }
+    }
+    $top = @($s.Top); if ($top.Count) {
         [void]$p.Add((Section 'Najwięcej oszczędzają')); $max = [double]$top[0].t
         [void]$p.Add((New-Group @(foreach ($x in $top) { $n = Text '' 13; $n.Text = [string]$x.c -replace '^rtk ', ''; $n.ToolTip = $n.Text; $v = Stack @((Text (Fmt $x.t) 13 '#F5F5F7' 'SemiBold' '0' 'Right'), (Text "użycia: $(Fmt-Full $x.n)" 11.5 '#80EBEBF5' 'Normal' '0,1,0,0' 'Right')); Box (Columns @((Stack @($n, (Bar (100 * $x.t / $max) '#30D158' 4 '0,7,24,0'))), $v) @('*', '120')) '#01000000' 0 '16,10' }) '0,10,0,0')) }
     $rows = @(); if ($r.ours) {

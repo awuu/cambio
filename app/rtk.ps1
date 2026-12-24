@@ -42,8 +42,15 @@ function Get-State {
     $g = Read-Gain $exe; if (-not $g) { if ($other) { $o.error = 'othertool' }; return $o }
     $o.installed = $true; $o.ours = -not $other; $o.hook = Test-Hook; $o.version = (Invoke-Rtk $exe @('--version')).Out.Trim() -replace '^rtk\s+', ''
     $s = $g.summary; $o.saved = [double]$s.total_saved; $o.before = [double]$s.total_input; $o.pct = [double]$s.avg_savings_pct; $o.count = [int]$s.total_commands
-    $o.days = @($g.daily | Where-Object { $_ } | Select-Object -Last 60 | ForEach-Object { @{ d = [string]$_.date; t = [double]$_.saved_tokens; n = [int]$_.commands } })
-    # Lista polecen jest tylko w tabeli tekstowej.
+    $o.days = @($g.daily | Where-Object { $_ } | ForEach-Object { @{ d = [string]$_.date; t = [double]$_.saved_tokens; n = [int]$_.commands; i = [double]$_.input_tokens } })
+    # Dokladne dni i polecenia z kazdego dnia sa tylko w bazie RTK. Gdy sumy sie nie zgadzaja, to nie ta baza i zostaja liczby z samego RTK.
+    try {
+        $node = (Get-Command node -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source; $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $x = (@($null | & $node (Join-Path $PSScriptRoot 'rtk-dni.js') 2>$null) -join '') | ConvertFrom-Json } finally { $ErrorActionPreference = $eap }
+        if ($x.ok) { $all = 0.0; foreach ($d in $x.days) { $all += $d.t }; if ([Math]::Abs($all - $o.saved) -le [Math]::Max(5000, 0.02 * $o.saved)) { $o.days = @($x.days); $o.rows = @($x.rows) } }
+    } catch { }
+    # Zapas: lista polecen z tabeli tekstowej, tylko dla calego czasu. RTK potrafi liczyc ja kilkanascie sekund.
+    if ($null -ne $o.rows) { $o.top = @(); return $o }
     $top = @(); foreach ($l in (Invoke-Rtk $exe @('gain')).Out.Split("`n")) { if ($l -match '^\s*\d+\.\s+(rtk .+?)\s+(\d+)\s+([\d.]+)([KMB]?)\s+(-?[\d.]+)%') { $m = $Matches; $top += @{ c = $m[1]; n = [int]$m[2]; t = [double]::Parse($m[3], [Globalization.CultureInfo]::InvariantCulture) * $(switch ($m[4]) { 'K' { 1e3 } 'M' { 1e6 } 'B' { 1e9 } default { 1 } }); p = [double]::Parse($m[5], [Globalization.CultureInfo]::InvariantCulture) } } }
     $o.top = @($top | Where-Object { $_.t -gt 0 } | Select-Object -First 8); return $o
 }

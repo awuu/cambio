@@ -61,8 +61,8 @@
 ["Gdy działają dwa okna Claude", "When two Claude windows are open", "Когда открыты два окна Claude", "打开两个 Claude 窗口时"],
 ["Zapyta, które konto zamknąć.", "Asks which account to close.", "Спросит, какой аккаунт закрыть.", "询问要关闭哪个账户。"],
 ["Pokaż czaty", "Show chats", "Показать чаты", "显示对话"],
-["Kolor konta na oknie Claude", "Account color on the Claude window", "Цвет аккаунта на окне Claude", "Claude 窗口上的账户颜色"],
-["Kolorowy pasek z nazwą konta u góry okna, gdy masz co najmniej dwa konta.", "A colored strip with the account name at the top of the window, when you have at least two accounts.", "Цветная полоса с названием аккаунта вверху окна, если у вас не менее двух аккаунтов.", "当您至少有两个账户时，窗口顶部会显示带账户名称的彩色条。"],
+["Nazwa konta na oknie Claude", "Account name on the Claude window", "Название аккаунта на окне Claude", "Claude 窗口上的账户名称"],
+["Czarny pasek z nazwą i kolorem konta u góry okna, gdy masz co najmniej dwa konta.", "A black strip with the account name and color at the top of the window, when you have at least two accounts.", "Чёрная полоса с названием и цветом аккаунта вверху окна, если у вас не менее двух аккаунтов.", "当您至少有两个账户时，窗口顶部会显示带账户名称和颜色的黑色条。"],
 ["Działają dwa okna Claude", "Two Claude windows are open", "Открыты два окна Claude", "已打开两个 Claude 窗口"],
 ["Wybierz okno", "Choose window", "Выбрать окно", "选择窗口"],
 ["Zamknij to okno", "Close this window", "Закрыть это окно", "关闭此窗口"],
@@ -89,7 +89,7 @@
 ["Nie udało się zmienić ustawień Claude Code. Spróbuj jeszcze raz.", "Claude Code settings could not be changed. Try again.", "Не удалось изменить настройки Claude Code. Попробуйте ещё раз.", "无法更改 Claude Code 设置。请重试。"],
 ["RTK się nie uruchamia. Mógł go zatrzymać antywirus.", "RTK does not start. Your antivirus may have stopped it.", "RTK не запускается. Возможно, его остановил антивирус.", "RTK 无法启动，可能被杀毒软件阻止。"],
 ["Nie udało się. Spróbuj jeszcze raz.", "It did not work. Try again.", "Не получилось. Попробуйте ещё раз.", "操作失败。请重试。"],
-["Zaoszczędzone tokeny, ostatnie 30 dni", "Tokens saved, last 30 days", "Сэкономленные токены за 30 дней", "最近 30 天节省的 token"],
+["Zaoszczędzone tokeny, dzień po dniu", "Tokens saved, day by day", "Сэкономленные токены по дням", "每天节省的 token"],
 ["Sprawdzam RTK...", "Checking RTK...", "Проверяю RTK...", "正在检查 RTK..."],
 ["Instaluję...", "Installing...", "Устанавливаю...", "正在安装..."],
 ["Zainstaluj RTK", "Install RTK", "Установить RTK", "安装 RTK"],
@@ -112,7 +112,10 @@
 ["Zainstalowany osobno, więc Cambio tylko pokazuje jego liczby.", "Installed separately, so Cambio only shows its numbers.", "Установлен отдельно, поэтому Cambio только показывает его цифры.", "单独安装，因此 Cambio 只显示其数据。"],
 ["Działa", "On", "Работает", "运行中"],
 ["Jest na komputerze, ale Claude Code go nie używa.", "It is on this computer, but Claude Code does not use it.", "Есть на компьютере, но Claude Code его не использует.", "已在电脑上，但 Claude Code 没有使用它。"],
-["To szacunek RTK. Liczy tylko wyniki poleceń, a nie całe zużycie konta.", "This is an estimate by RTK. It counts only command output, not your whole usage.", "Это оценка RTK. Учитывается только вывод команд, а не весь расход аккаунта.", "这是 RTK 的估算，只统计命令输出，不代表账户的全部用量。"]
+["To szacunek RTK. Liczy tylko wyniki poleceń, a nie całe zużycie konta.", "This is an estimate by RTK. It counts only command output, not your whole usage.", "Это оценка RTK. Учитывается только вывод команд, а не весь расход аккаунта.", "这是 RTK 的估算，只统计命令输出，不代表账户的全部用量。"],
+["Otwórz folder projektu", "Open project folder", "Открыть папку проекта", "打开项目文件夹"],
+["Nie ma już tego folderu", "This folder no longer exists", "Этой папки больше нет", "该文件夹已不存在"],
+["Został przeniesiony albo usunięty.", "It was moved or deleted.", "Она перемещена или удалена.", "它已被移动或删除。"]
 ],"patterns":[
 ["^Ruszasz rezerwę: (.+)$", "You are using the reserve: $1", "Вы тратите резерв: $1", "正在使用预留额度：$1"],
 ["^Zostało (\\d+)% limitu 5 godzin\\. Na pilne sprawy odkładasz (\\d+)%\\.$", "$1% of the 5-hour limit is left. You set aside $2% for urgent work.", "Осталось $1% лимита на 5 часов. На срочные дела вы отложили $2%.", "5 小时额度剩余 $1%。您为紧急事务预留了 $2%。"],

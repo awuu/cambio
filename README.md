@@ -104,6 +104,7 @@ Pin it to the edge, let it float or shrink it to a line. You choose which tabs i
 - **Export** a chat to a web page or Markdown
 - **Automatic folders** by project
 - **Notes:** write one sentence on a chat, such as where you left off
+- **Project folder:** open it in Windows Explorer from a chat’s menu
 - **Saved filters:** a folder, a period and a search in one click
 - **Undo:** 10 seconds to take back archiving or renaming
 
@@ -111,7 +112,7 @@ Pin it to the edge, let it float or shrink it to a line. You choose which tabs i
 
 ### Save tokens with RTK
 
-[RTK](https://github.com/rtk-ai/rtk) is a separate free program (Apache 2.0) that shortens command output before Claude reads it. The RTK tab shows how many tokens it saved, day by day and for each command. If you do not have it, Cambio downloads it from its authors, verifies the checksum and connects it to Claude Code. One click removes it again. The numbers are RTK’s own estimate and cover command output only.
+[RTK](https://github.com/rtk-ai/rtk) is a separate free program (Apache 2.0) that shortens command output before Claude reads it. The RTK tab shows how many tokens it saved, for any period and for each command. If you do not have it, Cambio downloads it from its authors, verifies the checksum and connects it to Claude Code. One click removes it again. The numbers are RTK’s own estimate and cover command output only.
 
 <div align="center"><img src="docs/img/rtk.png" width="760" alt="RTK tab"></div>
 
@@ -139,7 +140,7 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors. G
 - **Lock** with a PIN or Windows Hello, off by default
 - **Stays awake:** the computer does not go to sleep while Claude works, when plugged in
 - **Tutorial** that shows you around at the first start
-- **Which account is this?** A strip in the account color at the top of the Claude window, and a warning when two accounts are open
+- **Which account is this?** The account name and color at the top of the Claude window, and a warning when two accounts are open
 - **Text size:** three sizes
 - **Report a problem:** prepares a description without your accounts, e-mails, chat names or folders. You check it and send it yourself
 

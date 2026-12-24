@@ -289,6 +289,19 @@ function New-Folder {
 }
 function New-Dot { param([string]$Color, [double]$Size = 9, [string]$Margin = '0,0,5,0') $e = New-Object Windows.Shapes.Ellipse; $e.Width = $Size; $e.Height = $Size; $e.Fill = Brush $Color; $e.Margin = $Margin; $e.VerticalAlignment = 'Center'; return $e }
 function New-MenuRow { param([string]$T, [scriptblock]$Click, $Tag, $Icon, [switch]$Raw) $m = New-Object Windows.Controls.MenuItem; $x = Text $T 13 '#F5F5F7'; if ($Raw) { $x.Text = $T }; $i = $(if ($Icon) { $Icon } else { New-Dot '#01000000' 9 }); $m.Header = Stack -H @($i, $x); $m.Tag = $Tag; $m.Add_Click($Click); return $m }
+function Test-LocalPath { param([string]$P) return $P -match '^([a-zA-Z]:[\\/]|\\\\[^\\?.])' }
+function Get-OpenDir {
+    # Pierwszy istniejacy folder. Czat w osobnej kopii projektu (worktree), ktorej juz nie ma: glowny folder projektu.
+    param([string[]]$Dirs)
+    foreach ($d in $Dirs) { if (-not (Test-LocalPath $d)) { continue }; $d = $d.Replace('/', '\'); foreach ($x in $d, ($d -replace '(?i)\\\.claude\\worktrees\\.*$', '')) { if (Test-Path -LiteralPath $x -PathType Container) { return $x } } }
+    return $null
+}
+function Open-ProjectDir {
+    param([string[]]$Dirs)
+    $d = Get-OpenDir $Dirs; if (-not $d) { Show-Sheet -Title 'Nie ma już tego folderu' -Msg 'Został przeniesiony albo usunięty.' -Ok 'OK' -NoCancel; return }
+    if (-not $testMode) { Start-Process explorer.exe -ArgumentList ('"' + $d + '"') }
+}
+function Get-FolderDirs { param($Folder) $ids = @{}; foreach ($k in $script:tags.chats.Keys) { if ($script:tags.chats[$k].f -eq $Folder.id) { $ids[$k] = $true } }; return @(@($Folder.auto) + @($script:chats | Where-Object { $ids[[string]$_.id] -and $_.cwd } | Group-Object cwd | Sort-Object Count -Descending | ForEach-Object { $_.Name }) | Where-Object { $_ -and (Test-LocalPath $_) }) }
 function Show-ChatMenu {
     param($Target, $Chat)
     $m = New-Menu; $t = $script:tags.chats[[string]$Chat.id]; $script:chatMenu = $m
@@ -302,6 +315,7 @@ function Show-ChatMenu {
     foreach ($f in $script:tags.folders) { $on = $t -and $t.f -eq $f.id; [void]$m.Items.Add((New-MenuRow $f.name { param($x, $e) Set-ChatFolder $x.Tag[0] $x.Tag[1] } @([string]$Chat.id, $(if ($on) { '' } else { $f.id })) $(if ($on) { Glyph 'E73E' 11 '#F5F5F7' '0,0,8,0' } else { Glyph 'E8B7' 12 $tagColors[$f.color][0] '0,0,8,0' }) -Raw)) }
     [void]$m.Items.Add((New-MenuRow 'Nowy folder...' { param($x, $e) Show-Sheet -Title 'Nowy folder' -Msg 'Foldery widać tylko w Cambio.' -Ok 'Utwórz' -InputText '' -Arg $x.Tag -Action { param($id, $n) New-Folder $n $id } } ([string]$Chat.id) (Glyph 'E710' 11 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((Line '8,4,8,4')); [void]$m.Items.Add((New-MenuRow 'Podgląd' { param($x, $e) Show-ChatView $x.Tag } $Chat (Glyph 'E8BD' 12 '#A6EBEBF5' '0,0,8,0')))
+    if (Test-LocalPath $Chat.cwd) { $o = New-MenuRow 'Otwórz folder projektu' { param($x, $e) Open-ProjectDir $x.Tag } ([string]$Chat.cwd) (Glyph 'E838' 12 '#A6EBEBF5' '0,0,8,0'); $o.ToolTip = [string]$Chat.cwd; [void]$m.Items.Add($o) }
     [void]$m.Items.Add((New-MenuRow 'Streść' { param($x, $e) Show-ChatSummary $x.Tag } $Chat (Glyph 'E8A5' 12 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((New-MenuRow 'Oś czasu projektu' { param($x, $e) $n = Get-ProjectName $x.Tag; Show-Timeline (Get-ProjectChats $x.Tag) $(if ($n) { $n } else { $x.Tag.title }) } $Chat (Glyph 'E81C' 12 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((New-MenuRow 'Przypomnij...' { param($x, $e) Show-RemindMenu $x.Tag[0] $x.Tag[1] } @($Target, [string]$Chat.id) (Glyph 'EA8F' 12 '#A6EBEBF5' '0,0,8,0')))
@@ -319,6 +333,7 @@ function Update-TagBar {
     foreach ($k in $tagColors.Keys) { if ($used[$k]) { & $chip (New-Dot $tagColors[$k][0] 11 '0,2') "c:$k" $null } }
     foreach ($f in $script:tags.folders) {
         $nm = Text '' 12.5; $nm.Text = $f.name; $m = New-Menu
+        [void]$m.Items.Add((New-MenuRow 'Otwórz folder projektu' { param($x, $e) Open-ProjectDir (Get-FolderDirs $x.Tag) } $f))
         [void]$m.Items.Add((New-MenuRow 'Zmień nazwę' { param($x, $e) Show-Sheet -Title 'Nazwa folderu' -Msg '' -Ok 'Zapisz' -InputText $x.Tag.name -Arg $x.Tag -Action { param($f, $v) if ($v.Trim()) { $f.name = $v.Trim(); Save-Tags } } } $f))
         [void]$m.Items.Add((New-MenuRow 'Usuń folder' { param($x, $e) Show-Sheet -Title "Usunąć folder «$($x.Tag.name)»?" -Msg 'Czaty z tego folderu zostają.' -Ok 'Usuń folder' -Arg $x.Tag -Action { param($f) if ($f.auto) { $script:tags.skip = @($script:tags.skip) + $f.auto }; $script:tags.folders = @($script:tags.folders | Where-Object { $_.id -ne $f.id }); foreach ($c in $script:tags.chats.Values) { if ($c.f -eq $f.id) { $c.f = '' } }; if ($script:chatTag -eq "f:$($f.id)") { $script:chatTag = '' }; Save-Tags } } $f))
         & $chip (Stack -H @((Glyph 'E8B7' 12 $tagColors[$f.color][0] '0,1,7,0'), $nm, (Text "$([int]$n[$f.id])" 12 '#80EBEBF5' 'Normal' '7,0,0,0'))) "f:$($f.id)" $m

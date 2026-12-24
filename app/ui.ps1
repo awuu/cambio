@@ -472,7 +472,16 @@ $mainXaml = @"
         </DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-8,-10,0,0"><StackPanel x:Name="RankRows" Margin="8,10,10,0"/></ScrollViewer>
       </DockPanel>
-      <ScrollViewer x:Name="PageRtk" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><StackPanel Margin="34,0,34,24"><TextBlock Text="RTK" Style="{DynamicResource Title}"/><StackPanel x:Name="RtkBody"/></StackPanel></ScrollViewer>
+      <ScrollViewer x:Name="PageRtk" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><StackPanel Margin="34,0,34,24"><TextBlock Text="RTK" Style="{DynamicResource Title}"/>
+        <StackPanel x:Name="RtkBar" Orientation="Horizontal" Margin="0,16,0,0" Visibility="Collapsed">
+          <Border Background="#14FFFFFF" CornerRadius="9" Padding="2"><StackPanel x:Name="RtkRanges" Orientation="Horizontal"/></Border>
+          <StackPanel x:Name="RtkDates" Orientation="Horizontal" Margin="12,0,0,0" Visibility="Collapsed">
+            <Border Background="#14FFFFFF" CornerRadius="8" Padding="10,6"><TextBox x:Name="RtkFrom" Width="78"/></Border>
+            <TextBlock Text="–" Foreground="#9CEBEBF5" VerticalAlignment="Center" Margin="8,0"/>
+            <Border Background="#14FFFFFF" CornerRadius="8" Padding="10,6"><TextBox x:Name="RtkTo" Width="78"/></Border>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel x:Name="RtkBody"/></StackPanel></ScrollViewer>
       <DockPanel x:Name="PageChats" Margin="34,0,34,16" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="Czaty" Style="{DynamicResource Title}"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,18,0,6">
@@ -1505,7 +1514,7 @@ function Update-Settings {
                 (New-ChipSetting 'Po rozwinięciu' $isleFull)))
         }
         'acc' {
-            , (New-Group @((Get-ReserveRow), (New-Setting 'Kolor konta na oknie Claude' 'Kolorowy pasek z nazwą konta u góry okna, gdy masz co najmniej dwa konta.' (New-CfgToggle 'edge'))))
+            , (New-Group @((Get-ReserveRow), (New-Setting 'Nazwa konta na oknie Claude' 'Czarny pasek z nazwą i kolorem konta u góry okna, gdy masz co najmniej dwa konta.' (New-CfgToggle 'edge'))))
             , (Section 'Agenci')
             , (New-Group @((& $agent 'codex' 'Codex' 'Tokeny i limity.'), (& $agent 'opencode' 'OpenCode' 'Tokeny i koszt, bez limitów.'), (& $agent 'antigravity' 'Antigravity' 'Tokeny i limity.')))
         }
@@ -2509,7 +2518,7 @@ function Get-PageKey {
         $k = foreach ($a in $script:Accounts) { $s = $script:state[$a.Id]; $q = Get-Pair $a.Id; $f = New-Object IO.FileInfo((Get-PhotoPath $a.Id)); "$($a.Id)|$($a.Label)|$($s.email)|$(Format-Plan $s)|$(Get-Note $s)|$($q.Five.Percent)|$($q.Five.Left)|$($q.Seven.Percent)|$($q.Seven.Left)|$(if ($f.Exists) { $f.LastWriteTimeUtc.Ticks })" }
         return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
     }
-    if ($P -eq 'Rtk') { return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$(if ($script:rtk) { & $hash $script:rtk })|$($script:rtkErr)|$($script:rtkDo)|$(if ($ui.NavRtk.IsChecked) { [Math]::Floor((Get-Date).Ticks / 1800000000) })" }
+    if ($P -eq 'Rtk') { return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:rtk.installed)|$($script:rtk.ours)|$($script:rtk.hook)|$($script:rtk.version)|$($script:rtk.saved)|$($script:rtk.count)|$($script:rtkRange)|$($ui.RtkFrom.Text)|$($ui.RtkTo.Text)|$($script:rtkErr)|$($script:rtkDo)|$(if ($ui.NavRtk.IsChecked) { [Math]::Floor((Get-Date).Ticks / 1800000000) })" }
     if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
     if ($P -eq 'Chats') { Get-ChatList }
     $k = "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:chatKey)"

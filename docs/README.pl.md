@@ -104,6 +104,7 @@ Możesz ją przypiąć do krawędzi, ustawić jako pływającą albo zmniejszyć
 - **Eksport** czatu do strony WWW albo Markdown
 - **Automatyczne foldery** według projektu
 - **Notatki:** jedno zdanie przy czacie, na przykład na czym skończyłeś
+- **Folder projektu:** otworzysz go w Eksploratorze Windows z menu czatu
 - **Zapisane filtry:** folder, okres i wyszukiwanie jednym kliknięciem
 - **Cofnij:** 10 sekund na cofnięcie archiwizacji lub zmiany nazwy
 
@@ -111,7 +112,7 @@ Możesz ją przypiąć do krawędzi, ustawić jako pływającą albo zmniejszyć
 
 ### Oszczędzanie tokenów z RTK
 
-[RTK](https://github.com/rtk-ai/rtk) to osobny, darmowy program (Apache 2.0), który skraca wyniki poleceń, zanim przeczyta je Claude. Zakładka RTK pokazuje, ile tokenów zaoszczędził, dzień po dniu i dla każdego polecenia. Jeśli go nie masz, Cambio pobierze go od autorów, sprawdzi sumę kontrolną i podłączy do Claude Code. Usuniesz go jednym kliknięciem. Liczby to szacunek RTK i obejmują tylko wyniki poleceń.
+[RTK](https://github.com/rtk-ai/rtk) to osobny, darmowy program (Apache 2.0), który skraca wyniki poleceń, zanim przeczyta je Claude. Zakładka RTK pokazuje, ile tokenów zaoszczędził w wybranym okresie i przy każdym poleceniu. Jeśli go nie masz, Cambio pobierze go od autorów, sprawdzi sumę kontrolną i podłączy do Claude Code. Usuniesz go jednym kliknięciem. Liczby to szacunek RTK i obejmują tylko wyniki poleceń.
 
 <div align="center"><img src="img/rtk.png" width="760" alt="Zakładka RTK"></div>
 
@@ -139,7 +140,7 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. 
 - **Blokada** kodem PIN lub Windows Hello, domyślnie wyłączona
 - **Bez usypiania:** komputer podłączony do prądu nie zaśnie, gdy Claude pracuje
 - **Samouczek**, który oprowadza przy pierwszym uruchomieniu
-- **Które to konto?** Pasek w kolorze konta u góry okna Claude i ostrzeżenie, gdy otwarte są dwa konta
+- **Które to konto?** Nazwa i kolor konta u góry okna Claude i ostrzeżenie, gdy otwarte są dwa konta
 - **Wielkość tekstu:** trzy rozmiary
 - **Zgłoś błąd:** przygotowuje opis bez kont, e-maili, nazw czatów i folderów. Sprawdzasz go i wysyłasz samodzielnie
 

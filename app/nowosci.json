@@ -1,5 +1,29 @@
 [
  {
+  "version": "1.2.1",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Okres w zakładce RTK|Wybierz dzisiaj, 7 dni, 30 dni, wszystko albo własny zakres dat. Zmienia się wykres, liczby i lista poleceń.",
+    "Period in the RTK tab|Choose today, 7 days, 30 days, all time or your own dates. The chart, numbers and command list follow.",
+    "Период на вкладке RTK|Выберите сегодня, 7 дней, 30 дней, всё время или свои даты. Меняются график, цифры и список команд.",
+    "RTK 标签页的时间段|可选择今天、7 天、30 天、全部时间或自定义日期，图表、数字和命令列表会随之变化。"
+   ],
+   [
+    "Folder projektu|Otworzysz go w Eksploratorze Windows z menu czatu albo prawym przyciskiem na folderze.",
+    "Project folder|Open it in Windows Explorer from a chat’s menu or by right-clicking a folder.",
+    "Папка проекта|Откройте её в Проводнике Windows из меню чата или правой кнопкой на папке.",
+    "项目文件夹|可从对话菜单或右键单击文件夹，在 Windows 资源管理器中打开。"
+   ],
+   [
+    "Nazwa konta na oknie|Pasek jest teraz czarny, a napis nie zasłania przycisków w oknie Claude.",
+    "Account name on the window|The strip is black now, and the label no longer covers buttons in the Claude window.",
+    "Название аккаунта на окне|Полоса теперь чёрная, а надпись не закрывает кнопки в окне Claude.",
+    "窗口上的账户名称|横条现在为黑色，标签不再遮挡 Claude 窗口中的按钮。"
+   ]
+  ]
+ },
+ {
   "version": "1.2.0",
   "date": "2026-12-24",
   "items": [

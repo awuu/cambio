@@ -17,6 +17,6 @@ foreach ($f in (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Cambio.lnk'
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Cambio'; if ((Get-ItemProperty -LiteralPath $k).InstallLocation -eq $Here) { Remove-Item -LiteralPath $k -Recurse -Force }
 $root = [IO.Path]::GetFullPath($Here).TrimEnd('\') + '\'
 foreach ($n in [IO.File]::ReadAllLines("$Here\files.txt")) { $p = [IO.Path]::GetFullPath($root + $n); if ($n -and $p.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and $p -notlike "${root}data\*") { Remove-Item -LiteralPath $p -Force } }
-foreach ($d in "${root}web", "${root}docker", $root) { if ((Test-Path -LiteralPath $d) -and -not @(Get-ChildItem -LiteralPath $d -Force).Count) { Remove-Item -LiteralPath $d -Force } }
+foreach ($d in "${root}web", "${root}docker", "${root}node", $root) { if ((Test-Path -LiteralPath $d) -and -not @(Get-ChildItem -LiteralPath $d -Force).Count) { Remove-Item -LiteralPath $d -Force } }
 if (-not $Quiet) { [void][Windows.Forms.MessageBox]::Show("$($t[2])`n`n$($t[3])", 'Cambio', 'OK', 'Information') }
 exit 0

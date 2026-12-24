@@ -1,5 +1,5 @@
 ﻿# Installs or updates Cambio for the current user. No administrator rights needed. Accounts, notes and settings are never touched.
-# Exit codes: 0 ok, 1 error, 2 no Node.js, 3 Node.js too old, 4 no Claude Desktop, 5 a backup is running.
+# Exit codes: 0 ok, 1 error, 5 a backup is running, 6 Node.js could not be downloaded.
 param([string]$Target = '', [switch]$NoShortcut, [switch]$NoStart, [switch]$CheckOnly, [switch]$Info)
 $ErrorActionPreference = 'Stop'
 if ($CheckOnly) {   # used by the release build: every script must parse
@@ -18,20 +18,37 @@ function Find-Cambio {
 }
 $found = $(if ($Target) { if (Test-Used $Target) { $Target } } else { Find-Cambio }); if (-not $Target) { $Target = $(if ($found) { $found } else { $default }) }
 
-$problem = 0; $node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { $problem = 2 } else { $v = [string](& $node.Source --version); if ($v -match '^v(\d+)' -and [int]$Matches[1] -lt 22) { $problem = 3 } }
-if (-not $problem -and -not (Get-AppxPackage -Name 'Claude' -ErrorAction SilentlyContinue)) { $problem = 4 }
-if ($Info) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false); [Console]::Out.Write("$problem|$([int][bool]$found)|$Target"); exit 0 }
-switch ($problem) {
-    2 { Stop-Setup 2 'Node.js is missing. Install the LTS version from https://nodejs.org and run this file again.' }
-    3 { Stop-Setup 3 "Node.js $v is too old. Cambio needs version 22 or newer: https://nodejs.org" }
-    4 { Stop-Setup 4 'Claude Desktop was not found. Install it from https://claude.ai/download and run this file again.' }
+function Test-Node { param([string]$Exe) try { return $Exe -and (Test-Path -LiteralPath $Exe) -and [string](& $Exe --version) -match '^v(\d+)' -and [int]$Matches[1] -ge 22 } catch { return $false } }
+$needNode = -not (@((Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source, (Join-Path $Target 'node\node.exe')) | Where-Object { Test-Node $_ })
+if ($Info) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false); $claude = [int][bool](Get-AppxPackage -Name 'Claude' -ErrorAction SilentlyContinue); [Console]::Out.Write("$([int]$needNode)|$([int][bool]$found)|$claude|$Target"); exit 0 }
+
+# Node.js is one file here, only for Cambio: no administrator rights, nothing changes in the system.
+# It comes from nodejs.org and is used only when the checksum and the signature of the OpenJS Foundation are right.
+function Install-Node {
+    param([string]$Dir)
+    $new = Join-Path $Dir 'node.exe.new'; $web = New-Object Net.WebClient
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        if ($web.Proxy) { $web.Proxy.Credentials = [Net.CredentialCache]::DefaultCredentials }
+        $file = $(if ('ARM64' -in $env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) { 'win-arm64/node.exe' } else { 'win-x64/node.exe' }); $base = 'https://nodejs.org/dist/latest-v24.x/'
+        $sums = $web.DownloadString($base + 'SHASUMS256.txt'); if ($sums -notmatch ('(?m)^([0-9a-f]{64})\s+' + [regex]::Escape($file) + '\s*$')) { throw 'No checksum for this file.' }; $want = $Matches[1]
+        [void](New-Item -ItemType Directory -Force -Path $Dir); Write-Host 'Downloading Node.js...'; $web.DownloadFile($base + $file, $new)
+        if ((Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -ne $want) { throw 'Wrong checksum.' }
+        $sig = Get-AuthenticodeSignature -LiteralPath $new; if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=OpenJS Foundation') { throw 'Wrong signature.' }
+        Move-Item -LiteralPath $new -Destination (Join-Path $Dir 'node.exe') -Force
+        if (-not (Test-Node (Join-Path $Dir 'node.exe'))) { throw 'Node.js does not start.' }
+    } catch {
+        Remove-Item -LiteralPath $new -Force -ErrorAction SilentlyContinue
+        if ((Test-Path -LiteralPath $Dir) -and -not @(Get-ChildItem -LiteralPath $Dir -Force).Count) { Remove-Item -LiteralPath $Dir -Force }
+        Stop-Setup 6 "Node.js could not be downloaded: $($_.Exception.Message) You can install it from https://nodejs.org and run this file again."
+    } finally { $web.Dispose() }
 }
 
 [void](New-Item -ItemType Directory -Force -Path $Target); $Target = (Get-Item -LiteralPath $Target).FullName.TrimEnd('\')
 # Close Cambio itself (never Claude), so its files can be replaced.
 $mine = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='node.exe'" | Where-Object { $_.ProcessId -ne $PID -and ([string]$_.CommandLine).IndexOf("$Target\", [StringComparison]::OrdinalIgnoreCase) -ge 0 })
 if (@($mine | Where-Object { $_.CommandLine -match '\\(kopia|aktualizacja)\.ps1|-Switch ' }).Count) { Stop-Setup 5 'Cambio is making a backup or switching accounts. Try again in a minute.' }
+if ($needNode) { Install-Node (Join-Path $Target 'node') }
 foreach ($p in $mine | Where-Object { $_.CommandLine -match '\\ClaudeKonta\.ps1|\\[a-z-]+\.js' }) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($mine.Count) { Start-Sleep -Milliseconds 800 }
 
@@ -40,6 +57,7 @@ if ($Target -ne $PSScriptRoot.TrimEnd('\')) {
     foreach ($d in 'web', 'docker') { $names += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $d) -File | ForEach-Object { "$d\$($_.Name)" }); [void](New-Item -ItemType Directory -Force -Path (Join-Path $Target $d)) }
     foreach ($n in $names) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination (Join-Path $Target $n) -Force; Unblock-File -LiteralPath (Join-Path $Target $n) }
     $lic = Join-Path (Split-Path -Parent $PSScriptRoot) 'LICENSE'; if (Test-Path -LiteralPath $lic) { Copy-Item -LiteralPath $lic -Destination $Target -Force; $names += 'LICENSE' }
+    if (Test-Path -LiteralPath (Join-Path $Target 'node\node.exe')) { $names += 'node\node.exe' }
     # uninstall.ps1 removes only what is on this list.
     [IO.File]::WriteAllLines((Join-Path $Target 'files.txt'), [string[]]($names + 'files.txt'), (New-Object Text.UTF8Encoding($false)))
 }

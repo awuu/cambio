@@ -23,6 +23,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $Here       = $PSScriptRoot
 $DataDir    = Join-Path $Here 'data'
+# Node.js dolozony przez instalator, gdy nie bylo go w systemie.
+if (Test-Path -LiteralPath (Join-Path $Here 'node\node.exe')) { $env:Path = (Join-Path $Here 'node') + ';' + $env:Path }
 $LogPath    = Join-Path $DataDir 'konta.log'
 $ConfigPath = Join-Path $Here 'accounts.json'
 $StatePath  = Join-Path $DataDir 'state.json'
@@ -67,10 +69,12 @@ function Save-Accounts {
 
 $script:Accounts = @(Import-Accounts)
 
-$script:Pkg = $null
+$script:Pkg = $null; $script:openPids = @{}; $script:pkgMiss = [datetime]::MinValue
+# Cambio dziala tez bez Claude Desktop, tylko nie ma czego przelaczac.
+function Get-ClaudeFamily { try { return (Get-ClaudePackage).PackageFamilyName } catch { return 'Claude_pzs8sxrjxfjjc' } }
 function Get-ClaudePackage {
-    if (-not $script:Pkg) { $script:Pkg = Get-AppxPackage -Name 'Claude' -ErrorAction SilentlyContinue | Select-Object -First 1 }
-    if (-not $script:Pkg) { throw 'Nie znaleziono aplikacji Claude Desktop.' }
+    if (-not $script:Pkg -and ((Get-Date) - $script:pkgMiss).TotalSeconds -gt 15) { $script:Pkg = Get-AppxPackage -Name 'Claude' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    if (-not $script:Pkg) { $script:pkgMiss = Get-Date; throw 'Nie ma aplikacji Claude Desktop. Zainstaluj ją z claude.ai/download, żeby przełączać konta.' }
     return $script:Pkg
 }
 
@@ -79,7 +83,7 @@ function Get-RealDir {
     param([string]$Path)
     $base = $env:LOCALAPPDATA.TrimEnd('\') + '\'
     if (-not $Path.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) { return $Path }
-    $own = Join-Path $base ('Packages\' + (Get-ClaudePackage).PackageFamilyName + '\LocalCache\Local\' + $Path.Substring($base.Length))
+    $own = Join-Path $base ('Packages\' + (Get-ClaudeFamily) + '\LocalCache\Local\' + $Path.Substring($base.Length))
     $a = Get-Item -LiteralPath (Join-Path $Path 'config.json') -ErrorAction SilentlyContinue; $b = Get-Item -LiteralPath (Join-Path $own 'config.json') -ErrorAction SilentlyContinue
     if ($b -and (-not $a -or $b.LastWriteTimeUtc -ge $a.LastWriteTimeUtc)) { return $own }
     return $Path
@@ -87,7 +91,7 @@ function Get-RealDir {
 function Get-ProfileDir {
     param($Account)
     if ($Account.Data -ne '') { return (Get-RealDir $Account.Data) }
-    return (Join-Path (Join-Path $env:LOCALAPPDATA 'Claude-Data') (Get-ClaudePackage).PackageFamilyName)
+    return (Join-Path (Join-Path $env:LOCALAPPDATA 'Claude-Data') (Get-ClaudeFamily))
 }
 
 # Kod C# kompiluje sie raz; kolejne starty wczytuja gotowy plik z data\bin (nazwa = skrot tresci, wiec po zmianie kodu powstaje nowy).
@@ -121,7 +125,8 @@ function Get-MainProcesses {
 function Test-AccountMatch { param($Main, $Account) return ([string]$Main.Data).TrimEnd('\') -ieq ([string]$Account.Data).TrimEnd('\') }
 
 function Get-OpenIds {
-    $mains = @(Get-MainProcesses)
+    $mains = @(Get-MainProcesses); $script:openPids = @{}
+    foreach ($m in $mains) { foreach ($a in $script:Accounts) { if (Test-AccountMatch $m $a) { $script:openPids[$m.ProcessId] = $a.Id } } }
     return @($script:Accounts | Where-Object { $a = $_; @($mains | Where-Object { Test-AccountMatch $_ $a }).Count } | ForEach-Object { $_.Id })
 }
 

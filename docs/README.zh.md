@@ -128,7 +128,7 @@
 
 ## 安装
 
-需要 Windows 10 或 11、[Claude Desktop](https://claude.ai/download) 和 [Node.js 22 或更高版本](https://nodejs.org)。
+需要 Windows 10 或 11。如果缺少 [Node.js](https://nodejs.org) 22 或更高版本，安装程序会自动添加，仅供 Cambio 使用。切换账户还需要 [Claude Desktop](https://claude.ai/download)，可以稍后安装。
 
 1. 下载 **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** 并运行。
 2. 点击 **安装**，然后点击 **打开 Cambio**。

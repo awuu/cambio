@@ -59,11 +59,11 @@ public static class Setup
 public class SetupWindow : Window
 {
     static readonly Dictionary<string, string[]> Texts = new Dictionary<string, string[]> {
-        { "en", new[] { "All your Claude accounts, limits and chats in one place.", "Install", "Update", "Installs to {0}", "Cambio is already here. Accounts, notes and settings stay.", "Installing…", "Updating…", "Cambio is ready", "You will find it on the desktop.", "Open Cambio", "Node.js is missing", "Cambio needs Node.js 22 or newer. Install the LTS version, then come back here.", "Claude Desktop is missing", "Install Claude Desktop, then come back here.", "Get it", "Check again", "Something went wrong", "Cambio is making a backup or switching accounts. Try again in a minute.", "Try again", "Close", "Checking…" } },
-        { "pl", new[] { "Wszystkie konta Claude, limity i czaty w jednym miejscu.", "Zainstaluj", "Zaktualizuj", "Folder: {0}", "Cambio już tu jest. Konta, notatki i ustawienia zostaną.", "Instaluję…", "Aktualizuję…", "Cambio gotowe", "Znajdziesz je na pulpicie.", "Otwórz Cambio", "Brakuje Node.js", "Cambio potrzebuje Node.js 22 lub nowszego. Zainstaluj wersję LTS i wróć tutaj.", "Brakuje Claude Desktop", "Zainstaluj Claude Desktop i wróć tutaj.", "Pobierz", "Sprawdź ponownie", "Coś poszło nie tak", "Cambio robi kopię albo przełącza konto. Spróbuj za minutę.", "Spróbuj ponownie", "Zamknij", "Sprawdzam…" } },
-        { "ru", new[] { "Все аккаунты Claude, лимиты и чаты в одном месте.", "Установить", "Обновить", "Папка: {0}", "Cambio уже установлен. Аккаунты, заметки и настройки останутся.", "Установка…", "Обновление…", "Cambio готов", "Вы найдёте его на рабочем столе.", "Открыть Cambio", "Нет Node.js", "Cambio нужен Node.js 22 или новее. Установите версию LTS и вернитесь сюда.", "Нет Claude Desktop", "Установите Claude Desktop и вернитесь сюда.", "Скачать", "Проверить снова", "Что-то пошло не так", "Cambio делает копию или переключает аккаунт. Попробуйте через минуту.", "Попробовать снова", "Закрыть", "Проверка…" } },
-        { "zh", new[] { "在一个地方管理所有 Claude 账户、限额和对话。", "安装", "更新", "安装到 {0}", "Cambio 已安装。账户、笔记和设置都会保留。", "正在安装…", "正在更新…", "Cambio 已就绪", "你可以在桌面上找到它。", "打开 Cambio", "缺少 Node.js", "Cambio 需要 Node.js 22 或更高版本。请安装 LTS 版本，然后回到这里。", "缺少 Claude Desktop", "请安装 Claude Desktop，然后回到这里。", "下载", "重新检查", "出了点问题", "Cambio 正在备份或切换账户。请一分钟后再试。", "重试", "关闭", "正在检查…" } } };
-    readonly string[] T; readonly TextBlock title, text, small; readonly StackPanel buttons; readonly Border bar, fill; bool update, busy; string target = "";
+        { "en", new[] { "All your Claude accounts, limits and chats in one place.", "Install", "Update", "Installs to {0}", "Cambio is already here. Accounts, notes and settings stay.", "Installing…", "Updating…", "Cambio is ready", "You will find it on the desktop.", "Open Cambio", "Adding Node.js, about 100 MB…", "Node.js could not be downloaded", "Check your internet connection and try again.", "You will find it on the desktop. To switch accounts, also install Claude Desktop.", "Get it", "Check again", "Something went wrong", "Cambio is making a backup or switching accounts. Try again in a minute.", "Try again", "Close", "Checking…" } },
+        { "pl", new[] { "Wszystkie konta Claude, limity i czaty w jednym miejscu.", "Zainstaluj", "Zaktualizuj", "Folder: {0}", "Cambio już tu jest. Konta, notatki i ustawienia zostaną.", "Instaluję…", "Aktualizuję…", "Cambio gotowe", "Znajdziesz je na pulpicie.", "Otwórz Cambio", "Pobieram Node.js, około 100 MB…", "Nie udało się pobrać Node.js", "Sprawdź internet i spróbuj ponownie.", "Znajdziesz je na pulpicie. Do przełączania kont zainstaluj też Claude Desktop.", "Pobierz", "Sprawdź ponownie", "Coś poszło nie tak", "Cambio robi kopię albo przełącza konto. Spróbuj za minutę.", "Spróbuj ponownie", "Zamknij", "Sprawdzam…" } },
+        { "ru", new[] { "Все аккаунты Claude, лимиты и чаты в одном месте.", "Установить", "Обновить", "Папка: {0}", "Cambio уже установлен. Аккаунты, заметки и настройки останутся.", "Установка…", "Обновление…", "Cambio готов", "Вы найдёте его на рабочем столе.", "Открыть Cambio", "Загрузка Node.js, около 100 МБ…", "Не удалось скачать Node.js", "Проверьте интернет и попробуйте снова.", "Вы найдёте его на рабочем столе. Для переключения аккаунтов установите также Claude Desktop.", "Скачать", "Проверить снова", "Что-то пошло не так", "Cambio делает копию или переключает аккаунт. Попробуйте через минуту.", "Попробовать снова", "Закрыть", "Проверка…" } },
+        { "zh", new[] { "在一个地方管理所有 Claude 账户、限额和对话。", "安装", "更新", "安装到 {0}", "Cambio 已安装。账户、笔记和设置都会保留。", "正在安装…", "正在更新…", "Cambio 已就绪", "你可以在桌面上找到它。", "打开 Cambio", "正在下载 Node.js，约 100 MB…", "无法下载 Node.js", "请检查网络连接后重试。", "你可以在桌面上找到它。要切换账户，请同时安装 Claude Desktop。", "下载", "重新检查", "出了点问题", "Cambio 正在备份或切换账户。请一分钟后再试。", "重试", "关闭", "正在检查…" } } };
+    readonly string[] T; readonly TextBlock title, text, small; readonly StackPanel buttons; readonly Border bar, fill; bool update, busy, node, claude = true; string target = "";
 
     static Brush C(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
     static TextBlock Label(double size, string color, FontWeight w) { return new TextBlock { FontSize = size, Foreground = C(color), FontWeight = w, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center }; }
@@ -114,14 +114,13 @@ public class SetupWindow : Window
         {
             case "check": text.Text = T[20]; break;
             case "ready": text.Text = update ? T[4] : T[0]; small.Text = string.Format(T[3], target); small.ToolTip = target; Add(update ? T[2] : T[1], true, delegate { Install(); }); break;
-            case "work": text.Text = update ? T[6] : T[5]; break;
-            case "done": title.Text = T[7]; text.Text = T[8]; Add(T[9], true, delegate { Open(IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Cambio.lnk")); Close(); }); break;
-            case "node": title.Text = T[10]; text.Text = T[11]; Add(T[15], false, delegate { Check(); }); Add(T[14], true, delegate { Open("https://nodejs.org"); }); break;
-            case "claude": title.Text = T[12]; text.Text = T[13]; Add(T[15], false, delegate { Check(); }); Add(T[14], true, delegate { Open("https://claude.ai/download"); }); break;
+            case "work": text.Text = node ? T[10] : update ? T[6] : T[5]; break;
+            case "done": title.Text = T[7]; text.Text = claude ? T[8] : T[13]; Add(T[9], true, delegate { Open(IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Cambio.lnk")); Close(); }); break;
+            case "node": title.Text = T[11]; text.Text = T[12]; Add(T[14], false, delegate { Open("https://nodejs.org"); }); Add(T[18], true, delegate { Check(); }); break;
             default: title.Text = T[16]; text.Text = detail == "5" ? T[17] : detail; Add(T[19], false, delegate { Close(); }); Add(T[18], true, delegate { Check(); }); break;
         }
     }
-    public void Preset(bool isUpdate, string folder) { update = isUpdate; target = folder; }
+    public void Preset(bool isUpdate, string folder, bool noNode, bool hasClaude) { update = isUpdate; target = folder; node = noNode; claude = hasClaude; }
 
     void Add(string label, bool main, RoutedEventHandler click) { buttons.Children.Add(Btn(label, main, click)); }
     // Explorer starts it, so Cambio does not depend on this window.
@@ -132,14 +131,14 @@ public class SetupWindow : Window
     {
         Show("check", ""); string o = ""; int code;
         try { code = await Task.Run(() => Setup.Script(out o, "-Info")); } catch (Exception e) { code = 1; o = e.Message; }
-        string[] p = (o ?? "").Split('|'); if (code != 0 || p.Length != 3) { Show("error", Short(o)); return; }
-        update = p[1] == "1"; target = p[2]; Show(p[0] == "2" || p[0] == "3" ? "node" : p[0] == "4" ? "claude" : "ready", "");
+        string[] p = (o ?? "").Split('|'); if (code != 0 || p.Length != 4) { Show("error", Short(o)); return; }
+        node = p[0] == "1"; update = p[1] == "1"; claude = p[2] == "1"; target = p[3]; Show("ready", "");
     }
 
     async void Install()
     {
         Show("work", ""); string o = ""; int code;
         try { code = await Task.Run(() => Setup.Script(out o, "-Target", target, "-NoStart")); } catch (Exception e) { code = 1; o = e.Message; }
-        if (code == 0) Show("done", ""); else if (code == 2 || code == 3) Show("node", ""); else if (code == 4) Show("claude", ""); else Show("error", code == 5 ? "5" : Short(o)); Activate();
+        if (code == 0) Show("done", ""); else if (code == 6) Show("node", ""); else Show("error", code == 5 ? "5" : Short(o)); Activate();
     }
 }

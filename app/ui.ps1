@@ -28,6 +28,28 @@ public static class KontaNative {
         int n = Marshal.SizeOf(a); IntPtr p = Marshal.AllocHGlobal(n); Marshal.StructureToPtr(a, p, false);
         WCA d = new WCA(); d.Attr = 19; d.Data = p; d.Size = n; SetWindowCompositionAttribute(h, ref d); Marshal.FreeHGlobal(p);
     }
+    [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct MON { public int Size; public RECT All, Work; public int Flags; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(PT p, int f);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, int f);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MON i);
+    [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool WinRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll", EntryPoint = "SetWindowPos")] static extern bool WinPos(IntPtr h, IntPtr a, int x, int y, int w, int t, int f);
+    // Srodek ekranu, na ktorym jest mysz. Dwa razy, bo na monitorze z inna skala okno zmienia rozmiar.
+    public static void Center(IntPtr h) {
+        PT p; RECT r; MON m = new MON(); m.Size = Marshal.SizeOf(m); GetCursorPos(out p);
+        if (!GetMonitorInfo(MonitorFromPoint(p, 2), ref m)) return;
+        for (int i = 0; i < 2 && WinRect(h, out r); i++) {
+            int w = Math.Min(r.R - r.L, m.Work.R - m.Work.L), t = Math.Min(r.B - r.T, m.Work.B - m.Work.T);
+            WinPos(h, IntPtr.Zero, m.Work.L + (m.Work.R - m.Work.L - w) / 2, m.Work.T + (m.Work.B - m.Work.T - t) / 2, w, t, 0x14);
+        }
+    }
+    // Czy cale okno miesci sie na jednym ekranie.
+    public static bool OnScreen(IntPtr h) {
+        RECT r; MON m = new MON(); m.Size = Marshal.SizeOf(m); if (!WinRect(h, out r) || !GetMonitorInfo(MonitorFromWindow(h, 2), ref m)) return true;
+        return r.L >= m.Work.L - 8 && r.T >= m.Work.T - 8 && r.R <= m.Work.R + 8 && r.B <= m.Work.B + 8;
+    }
     // Czy ktorys z procesow nadrzednych to Claude. Bez WMI, bo to trwalo ponad sekunde.
     [StructLayout(LayoutKind.Sequential)] struct PBI { public IntPtr Exit, Peb, Aff, Pri, Id, Parent; }
     [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int c, ref PBI p, int n, out int r);
@@ -70,6 +92,8 @@ public static class KontaNative {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p);
+    public static int FrontProcess() { int p = 0; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
@@ -526,7 +550,9 @@ $pop.Add_SourceInitialized({ Set-Glass $pop $true 0x73302A2A })
 $toast.Add_SourceInitialized({ Set-Glass $toast $true 0x73302A2A })
 $ui.WinMin.Add_Click({ $win.WindowState = 'Minimized' }); $ui.WinClose.Add_Click({ $win.Close() })
 $ui.WinMax.Add_Click({ $win.WindowState = $(if ($win.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }) })
-$win.Add_StateChanged({ $ui.Root.Margin = $(if ($win.WindowState -eq 'Maximized') { '7' } else { '0' }) })
+$script:wasMin = $false
+$win.Add_StateChanged({ $ui.Root.Margin = $(if ($win.WindowState -eq 'Maximized') { '7' } else { '0' }); if ($script:wasMin -and $win.WindowState -eq 'Normal') { Set-WinCenter }; $script:wasMin = $win.WindowState -eq 'Minimized' })
+function Set-WinCenter { $h = (New-Object Windows.Interop.WindowInteropHelper($win)).Handle; if ($h -ne [IntPtr]::Zero -and $win.WindowState -eq 'Normal') { [KontaNative]::Center($h) } }
 function Set-FixedStyles {
 foreach ($n in 'WinMin', 'WinMax', 'WinClose') { $ui[$n].Style = $dictWin['Caption'] }
 foreach ($n in 'NavAccounts', 'NavSummary', 'NavRanking', 'NavChats', 'NavSettings') { $ui[$n].Style = $dictWin['Nav'] }
@@ -695,8 +721,12 @@ function Get-Usage {
     if (-not $v.Count) { return $null }
     return ($v | Measure-Object -Maximum).Maximum
 }
+$script:usedId = $(try { [string]@([IO.File]::ReadAllText((Join-Path $DataDir 'otwarte.json')) | ConvertFrom-Json)[0] } catch { '' })
+function Test-Used { param([string]$Id) return $script:openIds -contains $Id -and (Get-ActiveAccount).Id -eq $Id }
+function Watch-Front { param([int]$Front) $id = $script:openPids[$Front]; if (-not $id -or $id -eq $script:usedId) { return $false }; $script:usedId = $id; return $true }
 function Get-ActiveAccount {
-    $a = $script:Accounts | Where-Object { $script:openIds -contains $_.Id } | Select-Object -First 1
+    # Otwarte moga byc dwa konta naraz. Liczy sie to, ktorego okno bylo ostatnio na wierzchu.
+    $open = @($script:Accounts | Where-Object { $script:openIds -contains $_.Id }); $a = @(@($open | Where-Object { $_.Id -eq $script:usedId }) + $open)[0]
     if (-not $a) { $a = $script:Accounts[0] }
     return $a
 }
@@ -1777,7 +1807,7 @@ function New-IsleHome {
     $thin = (Get-IsleWidth) -lt 440; $gap = $(if ($thin) { '0,0,10,0' } else { '0,0,20,0' }); $w = $(if ($thin) { '*', '56', '56', '80' } else { '*', '84', '84', '92' })
     [void]$all.Children.Add((Columns @((Text $(if ($thin) { 'Limit' } else { 'Wykorzystany limit' }) 11.5 '#9CEBEBF5'), (Text '5 godzin' 11.5 '#9CEBEBF5'), (Text 'Tydzień' 11.5 '#9CEBEBF5'), $null) $w))
     foreach ($a in @($script:Accounts | Select-Object -First 5)) {
-        $p = Get-Pair $a.Id; $s = $script:state[$a.Id]; $open = $script:openIds -contains $a.Id
+        $p = Get-Pair $a.Id; $s = $script:state[$a.Id]; $open = Test-Used $a.Id
         $cell = { param($x) $c = Stack @((Text (Pct $x) 13.5 '#F5F5F7' 'SemiBold'), (Bar $(if ($x) { $x.Percent } else { 0 }) $(if ($x) { Color-For $x.Percent } else { '#D97757' }) 3 '0,4,0,0')) -Margin $gap; $c.VerticalAlignment = 'Center'; $c }
         if ($open) { $b = Text 'Używane' 12 '#5BD68A' 'SemiBold' '0' 'Right' }
         elseif ($s -and -not $s.email) { $b = Btn 'Zaloguj' 'Btn' $a { param($b, $e) Start-Switch $b.Tag $true } }
@@ -2033,7 +2063,7 @@ function Update-TrayIcon {
 function Step-Island { if ($script:isleOpen -and -not $testMode -and ((Test-IsleHold) -or $script:isleTab -in 'notes', 'clip', 'system', 'battery', 'quick')) { return }; Update-Island }
 # Panel www pokazuje, ktorego konta uzywasz.
 $script:openSaved = $null
-function Save-Open { $k = @($script:openIds) -join ','; if ($testMode -or $k -eq $script:openSaved) { return }; try { [IO.File]::WriteAllText((Join-Path $DataDir 'otwarte.json'), (ConvertTo-Json -InputObject @($script:openIds) -Compress)); $script:openSaved = $k } catch { } }
+function Save-Open { $now = @($(if ($script:openIds.Count) { (Get-ActiveAccount).Id })); $k = $now -join ','; if ($testMode -or $k -eq $script:openSaved) { return }; try { [IO.File]::WriteAllText((Join-Path $DataDir 'otwarte.json'), (ConvertTo-Json -InputObject $now -Compress)); $script:openSaved = $k } catch { } }
 function Update-Ui {
     Save-Open
     if ($win.IsVisible -or $testMode) { Update-Side; if ($testMode -or $ui.NavAccounts.IsChecked) { Sync-Page 'Accounts' }; if ($ui.NavSummary.IsChecked -and -not $ui.From.IsFocused -and -not $ui.To.IsFocused) { Sync-Page 'Summary' }; Start-PageWarm }
@@ -2263,6 +2293,7 @@ function Step-MailLink {
 function Complete-Switch {
     param($Code)
     $script:openIds = @(Get-OpenIds); $script:next[$script:switchTo.Id] = (Get-Date).AddSeconds(20)
+    if ($Code -eq 0 -and -not $script:switchSignIn) { $script:usedId = $script:switchTo.Id }
     if ($Code -ne 0) {
         $m = 'Szczegóły w data\konta.log.'; try { $m = [IO.File]::ReadAllText((Join-Path $DataDir 'switch-error.txt')) } catch { }
         Show-Sheet -Title 'Nie udało się przełączyć' -Msg $m -Ok 'OK' -NoCancel
@@ -2356,8 +2387,8 @@ function Invoke-QuickSwap {
     else { Request-Switch $t.To }
 }
 function Watch-Limits {
-    if ($script:cfg.watch -eq 'off' -or $script:openIds.Count -ne 1 -or $script:jobs['switch'] -or $script:toastUntil -or $script:awaiting) { return }
-    $id = $script:openIds[0]; $use = Get-Usage $id
+    if ($script:cfg.watch -eq 'off' -or -not $script:openIds.Count -or $script:jobs['switch'] -or $script:toastUntil -or $script:awaiting) { return }
+    $id = (Get-ActiveAccount).Id; $use = Get-Usage $id
     if ($null -eq $use -or $use -lt $script:cfg.threshold) { return }
     $p = Get-Pair $id; $s = $script:state[$id]
     # Jeden komunikat na okno limitu (czas odnowienia zaokraglony do godziny).
@@ -2367,7 +2398,8 @@ function Watch-Limits {
     $c = Find-Candidate $id
     if (-not $c) { $script:notified[$key] = 'done'; Show-Toast -Red $title "Żadne inne zalogowane konto nie ma wolnego limitu. Odnowienie $((Get-Window $w).Left)." '' $null; return }
     $free = 'Na «{0}» wykorzystane jest {1:0}%.' -f $c.Label, (Get-Usage $c.Id)
-    if ($script:cfg.watch -eq 'notify') { $script:notified[$key] = 'done'; Show-Toast -Red $title "$free Czaty zostają." "Przełącz na $($c.Label)" { param($a) Request-Switch $a } $c 60; return }
+    # Przy dwoch otwartych oknach tylko powiadomienie: samo przelaczenie zamkneloby oba.
+    if ($script:cfg.watch -eq 'notify' -or $script:openIds.Count -gt 1) { $script:notified[$key] = 'done'; Show-Toast -Red $title "$free Czaty zostają." "Przełącz na $($c.Label)" { param($a) Request-Switch $a } $c 60; return }
     if (Test-Busy 120) { if (-not $script:notified[$key]) { $script:notified[$key] = 'waiting'; Show-Toast -Red $title "Przełączę na «$($c.Label)», gdy Claude skończy pracę." 'Przełącz teraz' { param($a) Start-Switch $a $false } $c 12 }; return }
     $script:notified[$key] = 'done'; Show-Toast -Red $title "Przełączam na «$($c.Label)»." 'Teraz' { param($a) Start-Switch $a $false } $c 20 -Auto
 }
@@ -2492,7 +2524,8 @@ function Step-PageWarm {
 $win.Add_SizeChanged({ if ($testMode -and -not $script:navLive) { return }; $script:sizeAt = Get-Date; foreach ($p in $pageNames) { if ($ui["Page$p"].Visibility -eq 'Hidden') { $ui["Page$p"].Visibility = 'Collapsed' } }; Start-PageWarm })
 $ui.QuickFind.Add_MouseLeftButtonUp({ Show-Palette 'all' }); $ui.QuickSwap.Add_MouseLeftButtonUp({ Invoke-QuickSwap })
 foreach ($n in 'QuickFind', 'QuickSwap') { $ui[$n].Add_MouseEnter({ param($x, $e) $x.Opacity = 0.75 }); $ui[$n].Add_MouseLeave({ param($x, $e) $x.Opacity = 1 }) }
-function Show-Window { Hide-Popup; Close-Island; if ($testMode) { return }; $win.Show(); if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }; [void]$win.Activate(); Set-LockFocus; if ($script:boot) { [void]$ui.Cards.Children.Add((Text 'Wczytuję konta...' 13 '#9CEBEBF5' 'Normal' '4,18,0,0')) } else { Update-Ui } }
+# Okno otwiera sie zawsze na srodku. Zostaje na miejscu tylko wtedy, gdy juz jest otwarte i cale widoczne.
+function Show-Window { Hide-Popup; Close-Island; if ($testMode) { return }; $was = $win.IsVisible -and $win.WindowState -ne 'Minimized'; if (-not $was) { Set-WinCenter }; $win.Show(); if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }; if (-not $was -or -not [KontaNative]::OnScreen((New-Object Windows.Interop.WindowInteropHelper($win)).Handle)) { Set-WinCenter }; [void]$win.Activate(); Set-LockFocus; if ($script:boot) { [void]$ui.Cards.Children.Add((Text 'Wczytuję konta...' 13 '#9CEBEBF5' 'Normal' '4,18,0,0')) } else { Update-Ui } }
 function Hide-Popup {
     $script:popReady = $false
     if ($pop.IsVisible) { $pop.Left = -5000; $pop.Hide() }
@@ -2581,6 +2614,7 @@ $timer.Add_Tick({
             $sig = (@(Get-Process -Name claude -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Sort-Object) -join ',')
             $ids = $(if ($sig -ne $script:procSig) { $script:procSig = $sig; @(Get-OpenIds) } else { $script:openIds })
             if ((@($ids) -join ',') -ne ($script:openIds -join ',')) { $script:openIds = $ids; $changed = $true; foreach ($id in $ids) { $script:next[$id] = (Get-Date).AddSeconds(20) } }
+            if (Watch-Front ([KontaNative]::FrontProcess())) { $changed = $true }
             Start-PageWarm; Step-Live; Watch-Resets; Watch-Limits; Step-Hour; Step-Theme; Step-Reminders
         }
         if ($changed -or $script:tick % 60 -eq 0) { Update-Ui }

@@ -128,7 +128,7 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors. G
 
 ## Install
 
-You need Windows 10 or 11, [Claude Desktop](https://claude.ai/download) and [Node.js 22 or newer](https://nodejs.org).
+You need Windows 10 or 11. If [Node.js](https://nodejs.org) 22 or newer is missing, the installer adds it for you, only for Cambio. To switch accounts you also need [Claude Desktop](https://claude.ai/download), which you can install later.
 
 1. Download **[Cambio-Setup.exe](https://github.com/awuu/cambio/releases/latest)** and run it.
 2. Click **Install**, then **Open Cambio**.

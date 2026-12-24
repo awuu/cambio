@@ -1,5 +1,29 @@
 [
  {
+  "version": "1.1.5",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Okno zawsze na środku|Cambio otwiera się na środku ekranu, na którym masz mysz.",
+    "Window always in the center|Cambio opens in the middle of the screen your mouse is on.",
+    "Окно всегда по центру|Cambio открывается в центре экрана, на котором находится мышь.",
+    "窗口始终居中|Cambio 会在鼠标所在屏幕的中央打开。"
+   ],
+   [
+    "Właściwe konto na ikonie|Gdy otwarte są dwa okna Claude, Cambio pokazuje limity konta, którego używasz.",
+    "The right account on the icon|With two Claude windows open, Cambio shows the limits of the account you are using.",
+    "Нужный аккаунт на значке|Если открыты два окна Claude, Cambio показывает лимиты того аккаунта, которым вы пользуетесь.",
+    "图标显示正确的账户|打开两个 Claude 窗口时，Cambio 显示你正在使用的账户限额。"
+   ],
+   [
+    "Instalator sam dodaje Node.js|Nie trzeba już niczego doinstalowywać ręcznie. Claude Desktop możesz dodać później.",
+    "The installer adds Node.js|Nothing to install by hand anymore. You can add Claude Desktop later.",
+    "Установщик сам добавляет Node.js|Больше ничего не нужно ставить вручную. Claude Desktop можно добавить позже.",
+    "安装程序自动添加 Node.js|不再需要手动安装。Claude Desktop 可以稍后添加。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.4",
   "date": "2026-12-24",
   "items": [

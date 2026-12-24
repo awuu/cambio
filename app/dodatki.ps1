@@ -55,7 +55,7 @@ function Watch-Resets {
         $s = $script:state[$a.Id]; $w = $(if ($s) { $s.$k }); if (-not $w -or -not $w.resetsAtMs -or $w.percent -lt 80) { continue }
         $late = $now - [long]$w.resetsAtMs; $key = "$($a.Id)|$k|$($w.resetsAtMs)"
         if ($late -lt 0 -or $late -gt 900000 -or $script:resetSeen[$key]) { continue }
-        $script:resetSeen[$key] = $true; $use = $script:openIds -contains $a.Id
+        $script:resetSeen[$key] = $true; $use = Test-Used $a.Id
         Add-Toast @{ Title = "Limit odnowiony: $($a.Label)"; Msg = $(if ($k -eq 'five') { 'Limit 5 godzin liczy się od nowa.' } else { 'Limit tygodniowy liczy się od nowa.' }); Ok = $(if ($use) { '' } else { 'Przełącz' }); Action = { param($x) Request-Switch $x }; Arg = $a; Seconds = 30 }
     } }
 }
@@ -181,7 +181,7 @@ function Update-Palette {
             $x = $script:palItems[$i]; $on = $i -eq $script:palAt
             if ($script:palMode -eq 'accounts') {
                 $p = Get-Pair $x.Id; $n = Stack @((Text $x.Label 14 '#F5F5F7' 'SemiBold'), (Text $(if (Test-SignedOut $x) { 'Niezalogowane' } else { "5 godzin $(Pct $p.Five)  ·  Tydzień $(Pct $p.Seven)" }) 12 '#9CEBEBF5' 'Normal' '0,1,0,0')) -Margin '12,0,8,0'
-                $r = Columns @((New-Avatar $x 30), $n, $(if ($script:openIds -contains $x.Id) { Text 'Używane' 12 '#5BD68A' 'SemiBold' })) @('Auto', '*', 'Auto')
+                $r = Columns @((New-Avatar $x 30), $n, $(if (Test-Used $x.Id) { Text 'Używane' 12 '#5BD68A' 'SemiBold' })) @('Auto', '*', 'Auto')
             } elseif ($script:palMode -eq 'all') {
                 $ic = $(if ($x.K -eq 'acc') { New-Avatar $x.A 22 } else { $g = Glyph $x.I 14 '#A6EBEBF5'; $g.Width = 22; $g.TextAlignment = 'Center'; $g }); $n = Text '' 14 '#F5F5F7' 'Normal' '11,0,8,0'; $n.Text = $x.T; $r = Columns @($ic, $n, (Text $x.S 12 '#80EBEBF5')) @('Auto', '*', 'Auto')
             } else { $n = Text '' 14; $n.Text = $x.title; $sb = Text '' 12 '#80EBEBF5' 'Normal' '12,0,0,0'; $sb.Text = $x.folder; $r = Columns @($n, $sb) @('*', 'Auto') }
@@ -200,7 +200,7 @@ function Get-AllItems {
     param([string]$Q)
     $w = @($Q.Split(' ') | Where-Object { $_ }); $hit = { param($t) foreach ($x in $w) { if ($t.IndexOf($x, [StringComparison]::CurrentCultureIgnoreCase) -lt 0) { return $false } }; return $true }
     $one = { param($t) $l = ($t.Trim() -replace '\s+', ' '); if ($l.Length -gt 80) { $l = $l.Substring(0, 80) + '…' }; $l }
-    foreach ($a in $script:Accounts) { if (& $hit "$($a.Label) $($script:state[$a.Id].email)") { @{ K = 'acc'; A = $a; T = $a.Label; S = $(if ($script:openIds -contains $a.Id) { 'Używane' } else { 'Konto' }) } } }
+    foreach ($a in $script:Accounts) { if (& $hit "$($a.Label) $($script:state[$a.Id].email)") { @{ K = 'acc'; A = $a; T = $a.Label; S = $(if (Test-Used $a.Id) { 'Używane' } else { 'Konto' }) } } }
     foreach ($p in $allPages) { if (& $hit (L $p[0])) { @{ K = 'page'; A = $p[1]; T = (L $p[0]); S = 'Zakładka'; I = $p[2] } } }
     if ($w.Count) {
         foreach ($p in $allSets) { if (& $hit (L $p[0])) { @{ K = 'set'; A = $p[1]; T = (L $p[0]); S = 'Ustawienia'; I = 'E713' } } }

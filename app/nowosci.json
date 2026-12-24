@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.1.4",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Dolny pasek w telefonie|Pasek zakładek w panelu zostaje na dole ekranu, także po przewinięciu.",
+    "Bottom bar on the phone|The tab bar in the phone panel stays at the bottom, also after you scroll.",
+    "Нижняя панель в телефоне|Вкладки остаются внизу экрана и после прокрутки.",
+    "手机底部栏|手机面板的标签栏在滚动后仍固定在底部。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.3",
   "date": "2026-12-24",
   "items": [

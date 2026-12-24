@@ -13,7 +13,7 @@
 
 你随时可以看到每个账户的 5 小时限额和每周限额还剩多少。Cambio 会在限额用完之前提醒你，也可以在 Claude 写完后自动切换。Claude 完成工作时它也会通知你，不必一直盯着窗口。
 
-<a href="#install">安装</a> · <a href="#accounts">账户</a> · <a href="#limits">限额和通知</a> · <a href="#island">灵动岛</a> · <a href="#summary">汇总</a> · <a href="#chats">对话</a> · <a href="#themes">你的语言和颜色</a> · <a href="#privacy">隐私</a> · <a href="#phone">手机面板</a> · <a href="#faq">常见问题</a> · <a href="#contribute">参与贡献</a> · <a href="../LICENSE">MIT</a>
+<a href="#install">安装</a> · <a href="#accounts">账户</a> · <a href="#summary">汇总</a> · <a href="#limits">限额和通知</a> · <a href="#phone">手机面板</a> · <a href="#island">灵动岛</a> · <a href="#find">搜索和切换</a> · <a href="#chats">对话</a> · <a href="#themes">你的语言和颜色</a> · <a href="#safe">备份和服务器</a> · <a href="#privacy">隐私</a> · <a href="#faq">常见问题</a> · <a href="#contribute">参与贡献</a> · <a href="../LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="账户"></picture><br><b>账户</b><br><sub>查看每个账户的 5 小时和每周限额。一键切换，对话随你保留。<br><a href="img/accounts-dark.png">查看原图</a></sub><a id="accounts"></a></td>
@@ -34,41 +34,95 @@
 ### 限额和通知
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="img/tray.png" alt="限额一目了然"><br><b>限额一目了然</b><br><sub>将鼠标移到时钟旁的 Cambio 图标上，即可看到所有账户、两种限额和今天的费用。点击账户即可切换。</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/limit.png" alt="限额用完之前"><br><b>限额用完之前</b><br><sub>达到 80%、90% 或 95% 时，红色通知会告诉你哪个账户还有剩余限额。点击一下即可切换，对话会保留。</sub></td>
 <td width="50%" align="center" valign="top"><img src="img/finished.png" alt="Claude 已完成"><br><b>Claude 已完成</b><br><sub>正在使用其他窗口？当 Claude 完成较长的回答或等待你回复时，Cambio 会通知你。点击一下即可打开对话。</sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="img/tray.png" alt="限额一目了然"><br><b>限额一目了然</b><br><sub>将鼠标移到时钟旁的 Cambio 图标上，即可看到所有账户、两种限额和今天的费用。点击账户即可切换。</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/notifications.png" alt="通知由你选择"><br><b>通知由你选择</b><br><sub>达到限额时可以不处理、发送通知，或让 Cambio 自动切换。每种通知都可以单独开关。<br><a href="img/notifications.png">查看原图</a></sub></td>
 </tr></table>
 
-限额即将用完和重置时，你也会收到通知。达到限额时如何处理由你决定：不处理、发送通知，或自动切换（有 20 秒可以取消）。
+**自动切换**会等 Claude 写完，并给你 20 秒时间取消。用完的限额重置时，你也会收到通知。
+
+<a id="phone"></a>
+
+### 手机面板
+
+<div align="center"><img src="img/phone.png" alt="手机面板"></div>
+
+在手机上查看相同的账户、限额、图表、排行和对话列表。添加到主屏幕后，它会像应用一样打开。面板仅供查看，无法从中切换或更改任何内容。
+
+- **在家庭 Wi-Fi 中：**设置 → 面板和手机 → 本网络，然后扫描二维码。不需要服务器。
+- **在任何地方：**用 Docker 在你自己的服务器上运行。参见 [app/docker/README.md](../app/docker/README.md)（波兰语）。
+- **手机通知：**限额即将用完时，以及 Claude 完成或等待回复而电脑前一分钟无人时，由服务器发送。需要使用带 HTTPS 的服务器版本。
+- **手机上的对话：**Cambio 会列出已开启 Remote Control 的对话，你可以在 Claude 应用中打开。
 
 <a id="island"></a>
 
 ### 灵动岛
 
-屏幕顶部的黑色小岛。将鼠标移上去即可查看限额、对话、笔记、剪贴板、系统负载、电池和快捷控制。
+屏幕顶部的黑色小岛。将鼠标移上去即可打开这些标签页：
 
 <div align="center"><img src="img/island.gif" alt="灵动岛"></div>
 
-<a id="chats"></a><a id="rank"></a>
+- 当前账户的**限额、对话和用量**
+- **笔记和剪贴板历史**，加密保存在你的电脑上
+- **音乐**：封面和播放控制
+- **系统负载和电池**：鼠标、键盘和耳机的电量
+- **快捷控制**：Wi-Fi、蓝牙和亮度
+
+可以固定在屏幕边缘、悬浮显示或缩成一条线。显示哪些标签页由你选择。全屏播放视频时会自动隐藏。
+
+<a id="find"></a>
+
+### 在任何程序中搜索和切换
 
 <table><tr>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/chats-light.png"><img src="img/chats-dark.png" alt="对话"></picture><br><b>对话</b><br><sub>搜索、置顶、重命名、分文件夹、设置提醒、比较和导出。<br><a href="img/chats-dark.png">查看原图</a></sub></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/ranking-light.png"><img src="img/ranking-dark.png" alt="排行"></picture><br><b>排行</b><br><sub>并排显示最大的对话、模型和日期。<br><a href="img/ranking-dark.png">查看原图</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/search.png" alt="搜索全部 · Ctrl+Alt+F"><br><b>搜索全部 · Ctrl+Alt+F</b><br><sub>在一个输入框中搜索账户、对话、设置、笔记和剪贴板，也可以搜索对话内容。</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/switch.png" alt="切换账户 · Ctrl+Alt+K"><br><b>切换账户 · Ctrl+Alt+K</b><br><sub>输入一两个字母后按 Enter。切换前可以看到每个账户的限额。</sub></td>
 </tr></table>
+
+<a id="chats"></a><a id="rank"></a>
+
+### 对话
+
+<table><tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/chats-light.png"><img src="img/chats-dark.png" alt="所有对话在同一列表"></picture><br><b>所有对话在同一列表</b><br><sub>所有账户的对话顺序一致。可以搜索、置顶、重命名、归档、标记颜色和分文件夹。<br><a href="img/chats-dark.png">查看原图</a></sub></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/ranking-light.png"><img src="img/ranking-dark.png" alt="排行"></picture><br><b>排行</b><br><sub>并排显示最大的对话、模型和日期。<br><a href="img/ranking-dark.png">查看原图</a></sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="img/timeline.png" alt="项目时间线"><br><b>项目时间线</b><br><sub>汇总项目中所有对话，显示何时完成了什么。<br><a href="img/timeline.png">查看原图</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/compare.png" alt="比较两个副本"><br><b>比较两个副本</b><br><sub>查看一个对话副本中有哪些内容是另一个没有的，然后归档多余的副本。<br><a href="img/compare.png">查看原图</a></sub></td>
+</tr></table>
+
+- **总结**较长的对话，或不打开 Claude 直接**预览**
+- **提醒：**Cambio 会在你选择的时间提醒你回到对话
+- **导出**对话为网页或 Markdown
+- 按项目**自动分文件夹**
 
 <a id="themes"></a>
 
 ### 你的语言和颜色
 
-支持英语、波兰语、俄语和中文。深色和浅色主题，六种颜色。
+支持英语、波兰语、俄语和中文。深色和浅色主题，六种颜色。每个账户都可以设置照片，或表情符号和颜色。
 
 <div align="center"><img src="img/themes.gif" alt="你的语言和颜色"></div>
 
+<div align="center"><img src="img/badge.png" width="640" alt="账户的表情符号和颜色"><br><sub><b>账户的表情符号和颜色</b></sub></div>
+
+<a id="safe"></a>
+
+### 备份、报告和服务器
+
+<table><tr>
+<td width="50%" align="center" valign="top"><img src="img/backup.png" alt="备份和报告"><br><b>备份和报告</b><br><sub>手动或每周备份，可选择是否包含对话内容，并可从文件恢复。每周一生成 PDF 用量报告。<br><a href="img/backup.png">查看原图</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/server.png" alt="服务器状态"><br><b>服务器状态</b><br><sub>查看自己服务器的磁盘、内存和运行中的应用。空间不足或应用出现问题时，Cambio 会提醒你。<br><a href="img/server.png">查看原图</a></sub></td>
+</tr></table>
+
 ### 更多
 
-- 与 Claude 一起显示 Codex、OpenCode 和 Antigravity
-- 按 Ctrl+Alt+F 搜索全部内容
-- 备份和恢复
-- 可选的 PIN 或 Windows Hello 锁定
+- **其他智能体：**与 Claude 一起显示 Codex、OpenCode 和 Antigravity
+- **锁定：**使用 PIN 或 Windows Hello，默认关闭
+- **保持唤醒：**接通电源时，Claude 工作期间电脑不会休眠
+- **教程：**首次启动时带你了解各项功能
 
 <a id="install"></a>
 
@@ -94,12 +148,6 @@
 - Cambio 没有账户、广告或跟踪。你只在 Claude 窗口中登录，因此 Cambio 看不到你的密码。
 - 为了显示限额，它会读取 Claude Desktop 保存在你电脑上的登录信息。该信息只在内存中使用，并且只发送到 `api.anthropic.com`。
 - 账户、笔记和设置保存在你电脑的 `data` 文件夹中。手机面板默认关闭。
-
-<a id="phone"></a>
-
-## 手机面板
-
-在手机上查看相同内容：通过家庭 Wi-Fi 扫描二维码，或使用你自己的 Docker 服务器。参见 [app/docker/README.md](../app/docker/README.md)（波兰语）。
 
 <a id="faq"></a>
 

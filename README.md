@@ -13,7 +13,7 @@ When one account runs out of its limit, switch to another and keep working in th
 
 You always see how much of the 5-hour and weekly limit each account has left. Cambio warns you before a limit ends and can switch for you, once Claude has finished writing. It also tells you when Claude is done, so you don't have to watch the window.
 
-<a href="#install">Install</a> · <a href="#accounts">Accounts</a> · <a href="#limits">Limits and notifications</a> · <a href="#island">Dynamic island</a> · <a href="#summary">Summary</a> · <a href="#chats">Chats</a> · <a href="#themes">Your language, your colors</a> · <a href="#privacy">Privacy</a> · <a href="#phone">Phone panel</a> · <a href="#faq">FAQ</a> · <a href="#contribute">Contribute</a> · <a href="LICENSE">MIT</a>
+<a href="#install">Install</a> · <a href="#accounts">Accounts</a> · <a href="#summary">Summary</a> · <a href="#limits">Limits and notifications</a> · <a href="#phone">Phone panel</a> · <a href="#island">Dynamic island</a> · <a href="#find">Find and switch</a> · <a href="#chats">Chats</a> · <a href="#themes">Your language, your colors</a> · <a href="#safe">Backup and server</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#contribute">Contribute</a> · <a href="LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/accounts-light.png"><img src="docs/img/accounts-dark.png" alt="Accounts"></picture><br><b>Accounts</b><br><sub>See every account with its 5-hour and weekly limit. Switch with one click, and your chats come with you.<br><a href="docs/img/accounts-dark.png">Full size</a></sub><a id="accounts"></a></td>
@@ -34,41 +34,95 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 ### Limits and notifications
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="docs/img/tray.png" alt="Limits at a glance"><br><b>Limits at a glance</b><br><sub>Point at the Cambio icon next to the clock. You see every account, both limits and today’s cost. Click an account to switch.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/limit.png" alt="Before a limit ends"><br><b>Before a limit ends</b><br><sub>At 80, 90 or 95% a red notification shows which account still has room. One click switches to it, and your chats stay.</sub></td>
 <td width="50%" align="center" valign="top"><img src="docs/img/finished.png" alt="Claude has finished"><br><b>Claude has finished</b><br><sub>Working in another window? Cambio tells you when Claude finishes a longer answer or waits for your reply. One click opens the chat.</sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="docs/img/tray.png" alt="Limits at a glance"><br><b>Limits at a glance</b><br><sub>Point at the Cambio icon next to the clock. You see every account, both limits and today’s cost. Click an account to switch.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/notifications.png" alt="You choose what to be told"><br><b>You choose what to be told</b><br><sub>Do nothing at the limit, get a notification, or let Cambio switch for you. Turn each notification on or off.<br><a href="docs/img/notifications.png">Full size</a></sub></td>
 </tr></table>
 
-You also get a notification when a limit runs low and when it resets. You choose what happens at the limit: nothing, a notification, or an automatic switch with 20 seconds to cancel.
+**Automatic switching** waits until Claude stops writing and gives you 20 seconds to cancel. You also get a notification when a used-up limit resets.
+
+<a id="phone"></a>
+
+### Phone panel
+
+<div align="center"><img src="docs/img/phone.png" alt="Phone panel"></div>
+
+The same accounts, limits, charts, ranking and chat list on your phone. Add it to the home screen and it opens like an app. It is view only, so nobody can switch or change anything from it.
+
+- **On your home Wi-Fi:** Settings → Panel and phone → This network, then scan the QR code. No server needed.
+- **From anywhere:** run it on your own server with Docker. See [app/docker/README.md](app/docker/README.md) (in Polish).
+- **Notifications on your phone:** your server sends one when a limit runs low, and when Claude finishes or waits and nobody has been at the computer for a minute. They need the server version with HTTPS.
+- **Chats on your phone:** Cambio lists chats with Remote Control turned on, so you can open them in the Claude app.
 
 <a id="island"></a>
 
 ### Dynamic island
 
-A small black island at the top of the screen. Hover over it to see limits, chats, notes, clipboard, system load, batteries and quick controls.
+A small black island at the top of the screen. Hover over it to open these tabs:
 
 <div align="center"><img src="docs/img/island.gif" alt="Dynamic island"></div>
 
-<a id="chats"></a><a id="rank"></a>
+- **Limits, chats and usage** of the account you use now
+- **Notes and clipboard history**, stored encrypted on your computer
+- **Music** with cover art and controls
+- **System load and batteries** of your mouse, keyboard and headphones
+- **Quick controls** for Wi-Fi, Bluetooth and brightness
+
+Pin it to the edge, let it float or shrink it to a line. You choose which tabs it shows. It hides during full-screen video.
+
+<a id="find"></a>
+
+### Find and switch from any app
 
 <table><tr>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/chats-light.png"><img src="docs/img/chats-dark.png" alt="Chats"></picture><br><b>Chats</b><br><sub>Search, pin, rename, sort into folders, set reminders, compare and export.<br><a href="docs/img/chats-dark.png">Full size</a></sub></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/ranking-light.png"><img src="docs/img/ranking-dark.png" alt="Ranking"></picture><br><b>Ranking</b><br><sub>Your biggest chats, models and days, side by side.<br><a href="docs/img/ranking-dark.png">Full size</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/search.png" alt="Search everything · Ctrl+Alt+F"><br><b>Search everything · Ctrl+Alt+F</b><br><sub>Accounts, chats, settings, notes and clipboard in one box. It can also search inside your conversations.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/switch.png" alt="Switch account · Ctrl+Alt+K"><br><b>Switch account · Ctrl+Alt+K</b><br><sub>Type a letter or two, press Enter. You see the free limit of each account before you switch.</sub></td>
 </tr></table>
+
+<a id="chats"></a><a id="rank"></a>
+
+### Chats
+
+<table><tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/chats-light.png"><img src="docs/img/chats-dark.png" alt="All chats in one list"></picture><br><b>All chats in one list</b><br><sub>Chats from every account in the same order. Search, pin, rename, archive, add colors and sort them into folders.<br><a href="docs/img/chats-dark.png">Full size</a></sub></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/ranking-light.png"><img src="docs/img/ranking-dark.png" alt="Ranking"></picture><br><b>Ranking</b><br><sub>Your biggest chats, models and days, side by side.<br><a href="docs/img/ranking-dark.png">Full size</a></sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="docs/img/timeline.png" alt="Project timeline"><br><b>Project timeline</b><br><sub>What was done in a project and when, collected from all its chats.<br><a href="docs/img/timeline.png">Full size</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/compare.png" alt="Compare two copies"><br><b>Compare two copies</b><br><sub>See what each copy of a chat has that the other does not, then archive the spare one.<br><a href="docs/img/compare.png">Full size</a></sub></td>
+</tr></table>
+
+- **Summarize** a long chat, or **preview** it without opening Claude
+- **Reminders:** Cambio brings you back to a chat at the time you pick
+- **Export** a chat to a web page or Markdown
+- **Automatic folders** by project
 
 <a id="themes"></a>
 
 ### Your language, your colors
 
-English, Polish, Russian and Chinese. Dark and light theme, six accent colors.
+English, Polish, Russian and Chinese. Dark and light theme, six accent colors. Give each account a photo, or an emoji and a color.
 
 <div align="center"><img src="docs/img/themes.gif" alt="Your language, your colors"></div>
 
+<div align="center"><img src="docs/img/badge.png" width="640" alt="Emoji and color for an account"><br><sub><b>Emoji and color for an account</b></sub></div>
+
+<a id="safe"></a>
+
+### Backup, reports and server
+
+<table><tr>
+<td width="50%" align="center" valign="top"><img src="docs/img/backup.png" alt="Backup and reports"><br><b>Backup and reports</b><br><sub>Back up by hand or every week, with or without the conversations, and restore from a file. Get a PDF usage report every Monday.<br><a href="docs/img/backup.png">Full size</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/server.png" alt="Your server at a glance"><br><b>Your server at a glance</b><br><sub>Disk, memory and running apps of your own server. Cambio warns you when space is low or an app has a problem.<br><a href="docs/img/server.png">Full size</a></sub></td>
+</tr></table>
+
 ### More
 
-- Codex, OpenCode and Antigravity next to Claude
-- Search everything with Ctrl+Alt+F
-- Backup and restore
-- Optional lock with a PIN or Windows Hello
+- **Other agents:** Codex, OpenCode and Antigravity next to Claude
+- **Lock** with a PIN or Windows Hello, off by default
+- **Stays awake:** the computer does not go to sleep while Claude works, when plugged in
+- **Tutorial** that shows you around at the first start
 
 <a id="install"></a>
 
@@ -94,12 +148,6 @@ Prefer the source? Click **Code → Download ZIP** above, extract it and double-
 - Cambio has no account, no ads and no tracking. You sign in only in the Claude window, so Cambio never sees your password.
 - To show your limits, it reads the sign-in that Claude Desktop keeps on your computer. It uses it in memory only and sends it only to `api.anthropic.com`.
 - Accounts, notes and settings stay in the `data` folder on your computer. The phone panel is off until you turn it on.
-
-<a id="phone"></a>
-
-## Phone panel
-
-Open the same view on your phone: over home Wi-Fi with a QR code, or from your own server with Docker. See [app/docker/README.md](app/docker/README.md) (in Polish).
 
 <a id="faq"></a>
 

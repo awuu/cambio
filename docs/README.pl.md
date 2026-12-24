@@ -13,7 +13,7 @@ Gdy na jednym koncie kończy się limit, przełączasz się na drugie i pracujes
 
 Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym koncie. Cambio ostrzega, zanim limit się skończy, i może przełączyć konto samo, gdy Claude skończy pisać. Daje też znać, że Claude skończył pracę, więc nie musisz pilnować okna.
 
-<a href="#install">Instalacja</a> · <a href="#accounts">Konta</a> · <a href="#limits">Limity i powiadomienia</a> · <a href="#island">Dynamic island</a> · <a href="#summary">Podsumowanie</a> · <a href="#chats">Czaty</a> · <a href="#themes">Twój język i kolory</a> · <a href="#privacy">Prywatność</a> · <a href="#phone">Panel w telefonie</a> · <a href="#faq">Pytania</a> · <a href="#contribute">Współpraca</a> · <a href="../LICENSE">MIT</a>
+<a href="#install">Instalacja</a> · <a href="#accounts">Konta</a> · <a href="#summary">Podsumowanie</a> · <a href="#limits">Limity i powiadomienia</a> · <a href="#phone">Panel w telefonie</a> · <a href="#island">Dynamic island</a> · <a href="#find">Szukanie i przełączanie</a> · <a href="#chats">Czaty</a> · <a href="#themes">Twój język i kolory</a> · <a href="#safe">Kopia i serwer</a> · <a href="#privacy">Prywatność</a> · <a href="#faq">Pytania</a> · <a href="#contribute">Współpraca</a> · <a href="../LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="Konta"></picture><br><b>Konta</b><br><sub>Widzisz każde konto z limitem 5 godzin i tygodniowym. Przełączasz jednym kliknięciem, a czaty idą z Tobą.<br><a href="img/accounts-dark.png">Pełny rozmiar</a></sub><a id="accounts"></a></td>
@@ -34,41 +34,95 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 ### Limity i powiadomienia
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="img/tray.png" alt="Limity od ręki"><br><b>Limity od ręki</b><br><sub>Najedź na ikonę Cambio obok zegara. Zobaczysz wszystkie konta, oba limity i dzisiejszy koszt. Kliknij konto, żeby się przełączyć.</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/limit.png" alt="Zanim skończy się limit"><br><b>Zanim skończy się limit</b><br><sub>Przy 80, 90 albo 95% czerwone powiadomienie pokazuje, które konto ma jeszcze wolny limit. Jedno kliknięcie przełącza, a czaty zostają.</sub></td>
 <td width="50%" align="center" valign="top"><img src="img/finished.png" alt="Claude skończył"><br><b>Claude skończył</b><br><sub>Pracujesz w innym oknie? Cambio powie Ci, gdy Claude skończy dłuższą odpowiedź albo czeka na Twoją. Jedno kliknięcie otwiera czat.</sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="img/tray.png" alt="Limity od ręki"><br><b>Limity od ręki</b><br><sub>Najedź na ikonę Cambio obok zegara. Zobaczysz wszystkie konta, oba limity i dzisiejszy koszt. Kliknij konto, żeby się przełączyć.</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/notifications.png" alt="Sam wybierasz powiadomienia"><br><b>Sam wybierasz powiadomienia</b><br><sub>Przy limicie Cambio może nic nie robić, powiadomić Cię albo samo przełączyć konto. Każde powiadomienie włączysz i wyłączysz osobno.<br><a href="img/notifications.png">Pełny rozmiar</a></sub></td>
 </tr></table>
 
-Powiadomienie dostaniesz też, gdy limit się kończy i gdy się odnowi. Wybierasz, co ma się stać przy limicie: nic, powiadomienie albo automatyczne przełączenie z 20 sekundami na anulowanie.
+**Automatyczne przełączanie** czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie. Dostaniesz też powiadomienie, gdy zużyty limit się odnowi.
+
+<a id="phone"></a>
+
+### Panel w telefonie
+
+<div align="center"><img src="img/phone.png" alt="Panel w telefonie"></div>
+
+Te same konta, limity, wykresy, ranking i lista czatów w telefonie. Dodaj go do ekranu początkowego, a otworzy się jak aplikacja. Służy tylko do podglądu, więc nikt niczego z niego nie przełączy ani nie zmieni.
+
+- **W domowym Wi-Fi:** Ustawienia → Panel i telefon → W tej sieci, potem zeskanuj kod QR. Serwer nie jest potrzebny.
+- **Z każdego miejsca:** uruchom go na własnym serwerze w Dockerze. Zobacz [app/docker/README.md](../app/docker/README.md).
+- **Powiadomienia na telefonie:** serwer wysyła je, gdy limit się kończy oraz gdy Claude skończy albo czeka, a od minuty nikogo nie ma przy komputerze. Wymagają wersji na serwerze z HTTPS.
+- **Czaty w telefonie:** Cambio pokazuje czaty z włączonym Remote Control, które otworzysz w aplikacji Claude.
 
 <a id="island"></a>
 
 ### Dynamic island
 
-Mała czarna wyspa u góry ekranu. Najedź na nią, a zobaczysz limity, czaty, notatki, schowek, obciążenie komputera, baterie i szybkie przełączniki.
+Mała czarna wyspa u góry ekranu. Najedź na nią, żeby otworzyć zakładki:
 
 <div align="center"><img src="img/island.gif" alt="Dynamic island"></div>
 
-<a id="chats"></a><a id="rank"></a>
+- **Limity, czaty i zużycie** używanego konta
+- **Notatki i historia schowka**, zapisane na Twoim komputerze w postaci zaszyfrowanej
+- **Muzyka** z okładką i sterowaniem
+- **Obciążenie komputera i baterie** myszki, klawiatury i słuchawek
+- **Szybkie przełączniki** Wi-Fi, Bluetooth i jasności
+
+Możesz ją przypiąć do krawędzi, ustawić jako pływającą albo zmniejszyć do kreski. Wybierasz też zakładki. Przy filmie na pełnym ekranie znika.
+
+<a id="find"></a>
+
+### Szukanie i przełączanie z każdego programu
 
 <table><tr>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/chats-light.png"><img src="img/chats-dark.png" alt="Czaty"></picture><br><b>Czaty</b><br><sub>Szukaj, przypinaj, zmieniaj nazwy, układaj w foldery, ustawiaj przypomnienia, porównuj i eksportuj.<br><a href="img/chats-dark.png">Pełny rozmiar</a></sub></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/ranking-light.png"><img src="img/ranking-dark.png" alt="Ranking"></picture><br><b>Ranking</b><br><sub>Największe czaty, modele i dni obok siebie.<br><a href="img/ranking-dark.png">Pełny rozmiar</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/search.png" alt="Szukaj wszędzie · Ctrl+Alt+F"><br><b>Szukaj wszędzie · Ctrl+Alt+F</b><br><sub>Konta, czaty, ustawienia, notatki i schowek w jednym polu. Przeszuka też treść rozmów.</sub></td>
+<td width="50%" align="center" valign="top"><img src="img/switch.png" alt="Przełącz konto · Ctrl+Alt+K"><br><b>Przełącz konto · Ctrl+Alt+K</b><br><sub>Wpisz literę lub dwie i naciśnij Enter. Przed przełączeniem widzisz limit każdego konta.</sub></td>
 </tr></table>
+
+<a id="chats"></a><a id="rank"></a>
+
+### Czaty
+
+<table><tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/chats-light.png"><img src="img/chats-dark.png" alt="Wszystkie czaty na jednej liście"></picture><br><b>Wszystkie czaty na jednej liście</b><br><sub>Czaty ze wszystkich kont w tej samej kolejności. Szukaj, przypinaj, zmieniaj nazwy, archiwizuj, oznaczaj kolorami i układaj w foldery.<br><a href="img/chats-dark.png">Pełny rozmiar</a></sub></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/ranking-light.png"><img src="img/ranking-dark.png" alt="Ranking"></picture><br><b>Ranking</b><br><sub>Największe czaty, modele i dni obok siebie.<br><a href="img/ranking-dark.png">Pełny rozmiar</a></sub></td>
+</tr><tr>
+<td width="50%" align="center" valign="top"><img src="img/timeline.png" alt="Oś czasu projektu"><br><b>Oś czasu projektu</b><br><sub>Co i kiedy zostało zrobione w projekcie, zebrane ze wszystkich jego czatów.<br><a href="img/timeline.png">Pełny rozmiar</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/compare.png" alt="Porównanie dwóch kopii"><br><b>Porównanie dwóch kopii</b><br><sub>Zobacz, co ma jedna kopia czatu, a czego nie ma druga, i schowaj zbędną w archiwum.<br><a href="img/compare.png">Pełny rozmiar</a></sub></td>
+</tr></table>
+
+- **Streszczenie** długiego czatu i **podgląd** bez otwierania Claude
+- **Przypomnienia:** Cambio wróci z czatem o wybranej godzinie
+- **Eksport** czatu do strony WWW albo Markdown
+- **Automatyczne foldery** według projektu
 
 <a id="themes"></a>
 
 ### Twój język i kolory
 
-Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów.
+Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. Każde konto może mieć zdjęcie albo emoji i kolor.
 
 <div align="center"><img src="img/themes.gif" alt="Twój język i kolory"></div>
 
+<div align="center"><img src="img/badge.png" width="640" alt="Emoji i kolor konta"><br><sub><b>Emoji i kolor konta</b></sub></div>
+
+<a id="safe"></a>
+
+### Kopia, raporty i serwer
+
+<table><tr>
+<td width="50%" align="center" valign="top"><img src="img/backup.png" alt="Kopia i raporty"><br><b>Kopia i raporty</b><br><sub>Kopia ręczna albo co tydzień, z treścią rozmów lub bez, i przywracanie z pliku. Co poniedziałek raport zużycia w PDF.<br><a href="img/backup.png">Pełny rozmiar</a></sub></td>
+<td width="50%" align="center" valign="top"><img src="img/server.png" alt="Stan Twojego serwera"><br><b>Stan Twojego serwera</b><br><sub>Dysk, pamięć i działające aplikacje na własnym serwerze. Cambio ostrzeże, gdy kończy się miejsce albo aplikacja ma problem.<br><a href="img/server.png">Pełny rozmiar</a></sub></td>
+</tr></table>
+
 ### Co jeszcze
 
-- Codex, OpenCode i Antigravity obok Claude
-- Szukanie wszędzie skrótem Ctrl+Alt+F
-- Kopia zapasowa i przywracanie
-- Opcjonalna blokada kodem PIN lub Windows Hello
+- **Inni agenci:** Codex, OpenCode i Antigravity obok Claude
+- **Blokada** kodem PIN lub Windows Hello, domyślnie wyłączona
+- **Bez usypiania:** komputer podłączony do prądu nie zaśnie, gdy Claude pracuje
+- **Samouczek**, który oprowadza przy pierwszym uruchomieniu
 
 <a id="install"></a>
 
@@ -94,12 +148,6 @@ Wolisz pliki źródłowe? Kliknij powyżej **Code → Download ZIP**, rozpakuj i
 - Cambio nie ma konta, reklam ani śledzenia. Logujesz się tylko w oknie Claude, więc Cambio nigdy nie widzi hasła.
 - Żeby pokazać limity, odczytuje logowanie zapisane przez Claude Desktop na Twoim komputerze. Używa go tylko w pamięci i wysyła tylko do `api.anthropic.com`.
 - Konta, notatki i ustawienia zostają w folderze `data` na Twoim komputerze. Panel w telefonie jest wyłączony, dopóki go nie włączysz.
-
-<a id="phone"></a>
-
-## Panel w telefonie
-
-Ten sam widok otworzysz w telefonie: przez domowe Wi-Fi kodem QR albo z własnego serwera w Dockerze. Zobacz [app/docker/README.md](../app/docker/README.md).
 
 <a id="faq"></a>
 

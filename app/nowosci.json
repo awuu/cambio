@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.1.6",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Jedno powiadomienie o limicie|To samo nie pokazuje się już naraz w oknie i w rogu ekranu.",
+    "One limit notification|The same message no longer shows in the window and in the corner of the screen at once.",
+    "Одно уведомление о лимите|Одно и то же больше не появляется сразу в окне и в углу экрана.",
+    "限额通知只显示一次|同一条消息不再同时出现在窗口和屏幕角落。"
+   ],
+   [
+    "Właściwe konto od razu|Cambio już przy starcie wie, którego okna Claude używasz.",
+    "The right account from the start|Cambio knows which Claude window you are using as soon as it opens.",
+    "Нужный аккаунт сразу|Cambio уже при запуске знает, каким окном Claude вы пользуетесь.",
+    "启动即显示正确账户|Cambio 启动时就知道你正在使用哪个 Claude 窗口。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.5",
   "date": "2026-12-24",
   "items": [

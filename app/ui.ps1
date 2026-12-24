@@ -93,7 +93,20 @@ public static class KontaNative {
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p);
-    public static int FrontProcess() { int p = 0; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p; }
+    [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetWindow")] static extern IntPtr NextWindow(IntPtr h, int c);
+    [DllImport("user32.dll", EntryPoint = "IsWindowVisible")] static extern bool Seen(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "IsIconic")] static extern bool Small(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    // Ktory z tych procesow ma okno najblizej wierzchu. Zminimalizowane sie nie licza. 0 = zaden.
+    public static int FrontProcess(int[] ids) {
+        IntPtr h = GetTopWindow(IntPtr.Zero);
+        for (int i = 0; i < 5000 && h != IntPtr.Zero; i++, h = NextWindow(h, 2)) {
+            int p; GetWindowThreadProcessId(h, out p);
+            if (Array.IndexOf(ids, p) >= 0 && Seen(h) && !Small(h) && GetWindowTextLength(h) > 0) return p;
+        }
+        return 0;
+    }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
@@ -725,7 +738,7 @@ $script:usedId = $(try { [string]@([IO.File]::ReadAllText((Join-Path $DataDir 'o
 function Test-Used { param([string]$Id) return $script:openIds -contains $Id -and (Get-ActiveAccount).Id -eq $Id }
 function Watch-Front { param([int]$Front) $id = $script:openPids[$Front]; if (-not $id -or $id -eq $script:usedId) { return $false }; $script:usedId = $id; return $true }
 function Get-ActiveAccount {
-    # Otwarte moga byc dwa konta naraz. Liczy sie to, ktorego okno bylo ostatnio na wierzchu.
+    # Otwarte moga byc dwa konta naraz. Liczy sie to, ktorego okno jest najblizej wierzchu.
     $open = @($script:Accounts | Where-Object { $script:openIds -contains $_.Id }); $a = @(@($open | Where-Object { $_.Id -eq $script:usedId }) + $open)[0]
     if (-not $a) { $a = $script:Accounts[0] }
     return $a
@@ -1024,7 +1037,8 @@ function Update-Accounts {
     $ui.Banners.Children.Clear()
     $act = Get-ActiveAccount; $pair = Get-Pair $act.Id
     $worst = @(@($pair.Five, $pair.Seven) | Where-Object { $_ } | Sort-Object { [double]$_.Percent } -Descending)[0]
-    if ($worst -and $worst.Percent -ge $script:cfg.threshold) {
+    # Gdy powiadomienia sa wlaczone, to samo mowi juz okienko w rogu ekranu.
+    if ($worst -and $worst.Percent -ge $script:cfg.threshold -and $script:cfg.watch -eq 'off') {
         $c = Find-Candidate $act.Id
         if ($c) { Add-Banner 'limit' "$($act.Label): $(Pct $worst) limitu" "Wolny limit ma $($c.Label)." 'Przełącz' { param($b, $e) Request-Switch $b.Tag } $c $true }
         else { Add-Banner 'limit' "$($act.Label): $(Pct $worst) limitu" 'Żadne inne konto nie ma wolnego limitu.' '' $null $null $true }
@@ -2173,7 +2187,8 @@ $ui.DlgInput.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { & $acceptShe
 
 $script:toastAction = $null; $script:toastArg = $null; $script:toastUntil = $null; $script:toastAuto = $false; $script:toastText = ''
 function Show-Toast {
-    param([string]$Title, [string]$Msg, [string]$Ok, [scriptblock]$Action, $Arg, [int]$Seconds = 45, [switch]$Auto, [switch]$Red)
+    param([string]$Title, [string]$Msg, [string]$Ok, [scriptblock]$Action, $Arg, [int]$Seconds = 45, [switch]$Auto, [switch]$Red, [string]$For = '')
+    $script:toastFor = $For # konto, ktorego limit dotyczy
     $ui.TBox.Background = Brush $(if ($Red) { '#E0B92B24' } else { '#00000000' })
     $script:toastAction = $Action; $script:toastArg = $Arg; $script:toastAuto = [bool]$Auto; $script:toastText = $Msg; $script:toastUntil = (Get-Date).AddSeconds($Seconds)
     $ui.TTitle.Text = L $Title; $ui.TText.Text = L $Msg; $ui.TYes.Content = L $Ok; $ui.TYes.Visibility = $(if ($Ok) { 'Visible' } else { 'Collapsed' }); $ui.TNo.Content = L $(if ($Auto) { 'Anuluj' } elseif ($Ok) { 'Nie teraz' } else { 'OK' })
@@ -2396,12 +2411,12 @@ function Watch-Limits {
     if ($script:notified[$key] -eq 'done') { return }
     $label = ($script:Accounts | Where-Object { $_.Id -eq $id } | Select-Object -First 1).Label; $title = '{0}: {1:0}% limitu' -f $label, $use
     $c = Find-Candidate $id
-    if (-not $c) { $script:notified[$key] = 'done'; Show-Toast -Red $title "Żadne inne zalogowane konto nie ma wolnego limitu. Odnowienie $((Get-Window $w).Left)." '' $null; return }
+    if (-not $c) { $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "Żadne inne zalogowane konto nie ma wolnego limitu. Odnowienie $((Get-Window $w).Left)." '' $null; return }
     $free = 'Na «{0}» wykorzystane jest {1:0}%.' -f $c.Label, (Get-Usage $c.Id)
     # Przy dwoch otwartych oknach tylko powiadomienie: samo przelaczenie zamkneloby oba.
-    if ($script:cfg.watch -eq 'notify' -or $script:openIds.Count -gt 1) { $script:notified[$key] = 'done'; Show-Toast -Red $title "$free Czaty zostają." "Przełącz na $($c.Label)" { param($a) Request-Switch $a } $c 60; return }
-    if (Test-Busy 120) { if (-not $script:notified[$key]) { $script:notified[$key] = 'waiting'; Show-Toast -Red $title "Przełączę na «$($c.Label)», gdy Claude skończy pracę." 'Przełącz teraz' { param($a) Start-Switch $a $false } $c 12 }; return }
-    $script:notified[$key] = 'done'; Show-Toast -Red $title "Przełączam na «$($c.Label)»." 'Teraz' { param($a) Start-Switch $a $false } $c 20 -Auto
+    if ($script:cfg.watch -eq 'notify' -or $script:openIds.Count -gt 1) { $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "$free Czaty zostają." "Przełącz na $($c.Label)" { param($a) Request-Switch $a } $c 60; return }
+    if (Test-Busy 120) { if (-not $script:notified[$key]) { $script:notified[$key] = 'waiting'; Show-Toast -For $id -Red $title "Przełączę na «$($c.Label)», gdy Claude skończy pracę." 'Przełącz teraz' { param($a) Start-Switch $a $false } $c 12 }; return }
+    $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "Przełączam na «$($c.Label)»." 'Teraz' { param($a) Start-Switch $a $false } $c 20 -Auto
 }
 
 # ============================================================ Pierwszy start
@@ -2614,14 +2629,14 @@ $timer.Add_Tick({
             $sig = (@(Get-Process -Name claude -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Sort-Object) -join ',')
             $ids = $(if ($sig -ne $script:procSig) { $script:procSig = $sig; @(Get-OpenIds) } else { $script:openIds })
             if ((@($ids) -join ',') -ne ($script:openIds -join ',')) { $script:openIds = $ids; $changed = $true; foreach ($id in $ids) { $script:next[$id] = (Get-Date).AddSeconds(20) } }
-            if (Watch-Front ([KontaNative]::FrontProcess())) { $changed = $true }
+            if (Watch-Front ([KontaNative]::FrontProcess([int[]]@($script:openPids.Keys)))) { $changed = $true; if ($script:toastUntil -and $script:toastFor -and $script:toastFor -ne $script:usedId) { Close-Toast $false } }
             Start-PageWarm; Step-Live; Watch-Resets; Watch-Limits; Step-Hour; Step-Theme; Step-Reminders
         }
         if ($changed -or $script:tick % 60 -eq 0) { Update-Ui }
     } catch { Write-Log ('BŁĄD (timer): ' + $_.Exception.Message + ' ' + $_.InvocationInfo.PositionMessage) }
     if ($sw.ElapsedMilliseconds -gt 1500) { Write-Log "Wolno: odświeżanie $($sw.ElapsedMilliseconds) ms" }
 })
-$script:openIds = @(Get-OpenIds); $hover.Start()
+$script:openIds = @(Get-OpenIds); [void](Watch-Front ([KontaNative]::FrontProcess([int[]]@($script:openPids.Keys)))); $hover.Start()
 if (-not $script:cfg.hello) { Show-Welcome }; Lock-App
 if (-not $Tray) { $script:boot = $true; Show-Window; $script:boot = $false }
 # Najpierw okno, reszta po kolei zaraz potem. Miedzy krokami okno reaguje na klikniecia.

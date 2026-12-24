@@ -1,7 +1,8 @@
 ﻿# Dodatki: powiadomienia, skroty klawiszowe, etykiety i foldery czatow, szukanie w tresci,
 # eksport, raport PDF, kopia zapasowa, motyw i aktualizacje. Wczytywane przez ui.ps1 przed startem.
 
-$UpdateUrl = ''   # adres folderu z latest.json i pakietem (https); pusty = aktualizacje wylaczone
+# Numer i podpis nowej wersji sa w repozytorium, paczka w wydaniu na GitHubie. Pusty adres = aktualizacje wylaczone.
+$UpdateUrl = 'https://raw.githubusercontent.com/awuu/cambio/main/update'; $UpdateFiles = 'https://github.com/awuu/cambio/releases/download/v{0}'
 $DocDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Cambio'
 $ExtraJs = Join-Path $Here 'extras.js'
 function Get-Node { return (Get-Command node -ErrorAction SilentlyContinue).Source }
@@ -416,7 +417,7 @@ function Complete-Extra {
     }
 }
 function Get-Version { $j = Read-Json (Join-Path $Here 'wersja.json'); if ($j) { return [string]$j.version }; return '1.0.0' }
-function Start-Update { param([bool]$Install) if (-not $UpdateUrl -or $script:jobs['update']) { return }; $m = @('-Url', ('"' + $UpdateUrl + '"')); if ($Install) { $m += '-Install' }; Start-Script 'update' 'aktualizacja.ps1' $m }
+function Start-Update { param([bool]$Install) if (-not $UpdateUrl -or $script:jobs['update']) { return }; $m = @('-Url', ('"' + $UpdateUrl + '"'), '-Files', ('"' + $UpdateFiles + '"')); if ($Install) { $m += '-Install' }; Start-Script 'update' 'aktualizacja.ps1' $m }
 
 # Raz na godzine: raport w poniedzialek, kopia co tydzien, aktualizacja raz dziennie.
 $script:hourAt = (Get-Date).AddMinutes(3)
@@ -458,7 +459,7 @@ function Get-SafeRows {
         $b = Btn $(if ($busy -and [bool]$script:backKind -eq $full) { 'Robię kopię...' } else { 'Zrób kopię' }) 'Btn' $full { param($x, $e) Start-Backup $false $x.Tag }; $b.IsEnabled = -not $busy
         $z = Text (Get-BackupSize $full) 12.5 '#9CEBEBF5' 'Normal' '0,0,14,0'; $z.VerticalAlignment = 'Center'; Stack -H @($z, $b)
     })
-    $u = $script:updInfo; $upd = $(if (-not $UpdateUrl) { 'Nie ma jeszcze adresu, z którego Cambio ma pobierać nowe wersje.' } elseif ($u -and -not $u.ok) { Get-ExtraError $u.error } elseif ($u -and $u.newer) { "Jest nowa wersja $($u.version)." } else { 'Cambio sprawdza nowe wersje raz dziennie.' })
+    $u = $script:updInfo; $upd = $(if (-not $UpdateUrl) { 'Nie ma jeszcze adresu, z którego Cambio ma pobierać nowe wersje.' } elseif ($u -and -not $u.ok) { Get-ExtraError $u.error } elseif ($u -and $u.newer) { "Jest nowa wersja $($u.version)." } elseif ($u) { 'Masz najnowszą wersję.' } else { 'Cambio sprawdza nowe wersje raz dziennie.' })
     $chk = Btn $(if ($u -and $u.newer) { 'Zainstaluj' } else { 'Sprawdź' }) 'Btn' $null { Start-Update ([bool]($script:updInfo -and $script:updInfo.newer)) }; $chk.IsEnabled = [bool]$UpdateUrl
     return @(
         , @((New-Setting 'Zwykła kopia' 'Lista czatów, foldery, notatki i ustawienia, ale bez treści rozmów. Wystarczy na co dzień.' $make[0]), (New-Setting 'Pełna kopia' 'To samo co zwykła, a do tego treść wszystkich rozmów. Weź ją, gdy zmieniasz komputer.' $make[1]), (New-Setting 'Zwykła kopia co tydzień' $(if ($has) { "Ostatnia: $($last.ToString('dd.MM.yyyy HH:mm')). Folder Dokumenty\Cambio\Kopie." } else { 'Zostają trzy ostatnie. Folder Dokumenty\Cambio\Kopie.' }) (New-CfgToggle 'weekBackup')), (Get-SendRow), (New-Setting 'Przywróć z kopii' 'Notatki i schowek otworzą się tylko na tym samym koncie Windows.' (Btn 'Wybierz plik' 'Btn' $null { Request-Restore })))

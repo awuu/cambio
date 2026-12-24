@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.1.7",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Cambio samo sprawdza nowe wersje|Raz dziennie szuka nowej wersji i pyta, czy ją zainstalować. Możesz też włączyć instalację automatyczną w Ustawieniach.",
+    "Cambio checks for new versions|Once a day it looks for a new version and asks before installing. You can also turn on automatic installation in Settings.",
+    "Cambio само проверяет новые версии|Раз в день ищет новую версию и спрашивает, установить ли её. В настройках можно включить автоматическую установку.",
+    "Cambio 自动检查新版本|每天检查一次新版本，并在安装前询问。你也可以在设置中开启自动安装。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.6",
   "date": "2026-12-24",
   "items": [

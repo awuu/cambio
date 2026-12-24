@@ -32,9 +32,11 @@ jobs:
         if: ${{ !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/Cambio-Setup.exe
+          subject-path: |
+            dist/Cambio-Setup.exe
+            dist/cambio-*.zip
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/Cambio-Setup.exe dist/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --title "Cambio $env:GITHUB_REF_NAME" --notes "Download **Cambio-Setup.exe** and run it. Built by GitHub from commit $env:GITHUB_SHA. SHA256SUMS.txt holds the checksum."
+        run: gh release create $env:GITHUB_REF_NAME dist/Cambio-Setup.exe (Get-Item dist/cambio-*.zip).FullName dist/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --title "Cambio $env:GITHUB_REF_NAME" --notes "Download **Cambio-Setup.exe** and run it. Built by GitHub from commit $env:GITHUB_SHA. The zip is for updates inside the app. SHA256SUMS.txt holds the checksums."

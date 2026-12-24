@@ -135,7 +135,7 @@ Potrzebujesz Windows 10 lub 11. Jeśli nie masz [Node.js](https://nodejs.org) 22
 
 <p align="center"><img src="img/setup.png" width="380" alt="Okno instalatora Cambio"></p>
 
-Masz już Cambio? Ten sam plik je zaktualizuje, a konta, notatki i ustawienia zostaną. Usuniesz je w Windows: **Ustawienia → Aplikacje**. Konta Claude i czaty zostają.
+Masz już Cambio? Ten sam plik je zaktualizuje, a konta, notatki i ustawienia zostaną. Cambio samo też raz dziennie szuka nowej wersji i instaluje ją po kliknięciu. Każda aktualizacja jest podpisana, a paczka ze złym podpisem jest odrzucana. Usuniesz je w Windows: **Ustawienia → Aplikacje**. Konta Claude i czaty zostają.
 
 Ten plik buduje GitHub z kodu w tym repozytorium ([skrypt](../.github/build.ps1), [przebieg](../.github/workflows/release.yml)). Nie ma płatnego certyfikatu wydawcy, więc Windows może ostrzec o „nieznanym wydawcy”. Obok leży `SHA256SUMS.txt` z sumą kontrolną.
 

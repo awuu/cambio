@@ -135,7 +135,7 @@
 
 <p align="center"><img src="img/setup.png" width="380" alt="Cambio 安装程序窗口"></p>
 
-已经安装了 Cambio？同一个文件会更新它，并保留你的账户、笔记和设置。要卸载，请打开 Windows 的 **设置 → 应用**。你的 Claude 账户和对话都会保留。
+已经安装了 Cambio？同一个文件会更新它，并保留你的账户、笔记和设置。Cambio 也会每天检查一次新版本，点击后即可安装。每个更新都有签名，签名错误的安装包会被拒绝。要卸载，请打开 Windows 的 **设置 → 应用**。你的 Claude 账户和对话都会保留。
 
 该文件由 GitHub 根据本仓库的代码构建（[脚本](../.github/build.ps1)、[流程](../.github/workflows/release.yml)）。它没有付费的发布者证书，因此 Windows 可能会提示“未知发布者”。旁边的 `SHA256SUMS.txt` 提供校验和。
 

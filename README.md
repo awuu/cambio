@@ -135,7 +135,7 @@ You need Windows 10 or 11. If [Node.js](https://nodejs.org) 22 or newer is missi
 
 <p align="center"><img src="docs/img/setup.png" width="380" alt="The window of the Cambio installer"></p>
 
-Already have Cambio? The same file updates it and keeps your accounts, notes and settings. To remove it, use Windows **Settings → Apps**. Your Claude accounts and chats stay.
+Already have Cambio? The same file updates it and keeps your accounts, notes and settings. Cambio also looks for a new version once a day and installs it when you click. Every update is signed, and a package with a wrong signature is rejected. To remove it, use Windows **Settings → Apps**. Your Claude accounts and chats stay.
 
 GitHub builds this file from the code in this repository ([build script](.github/build.ps1), [workflow](.github/workflows/release.yml)). It has no paid publisher certificate, so Windows may show an “unknown publisher” warning. `SHA256SUMS.txt` next to it holds the checksum.
 

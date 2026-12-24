@@ -257,7 +257,7 @@ const keyFile = path.join(DATA, 'web-key.txt');
 const post = url => send(url, '/api/ingest', data());
 async function send(url, to, what) {
   const r = await fetch(new URL(to, url), { method: 'POST', body: JSON.stringify(what), headers: { 'Content-Type': 'application/json', 'X-Cambio': '1', ...(fs.existsSync(keyFile) ? { Authorization: 'Bearer ' + fs.readFileSync(keyFile, 'utf8').trim() } : {}) }, redirect: 'error', signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error(r.status === 403 ? 'Serwer odrzucił połączenie. Sprawdź klucz albo konto Tailscale.' : 'Panel odpowiedział błędem ' + r.status + '.');
+  if (!r.ok) throw new Error(r.status === 403 ? (/\.ts\.net$/.test(new URL(url).hostname) ? 'Serwer odrzucił połączenie. Sprawdź klucz albo konto Tailscale.' : 'Serwer odrzucił połączenie. Sprawdź klucz.') : 'Panel odpowiedział błędem ' + r.status + '.');
   return r.json();
 }
 const panelUrl = () => read(path.join(DATA, 'settings.json'), {}).webUrl;

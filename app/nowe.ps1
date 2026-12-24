@@ -113,11 +113,13 @@ function Complete-Phone {
     $m = $(if ($R.ok -and -not $R.total) { 'Żaden telefon nie ma jeszcze włączonych powiadomień. Kliknij «Włącz na telefonie» i zeskanuj kod.' } elseif ($R.ok) { 'Telefon nie przyjął powiadomienia. Włącz je jeszcze raz w panelu.' } elseif ($R.message) { [string]$R.message } else { 'Spróbuj jeszcze raz.' })
     Write-Log "Powiadomienie na telefon: $m"; if ($script:phoneTest) { Add-Toast @{ Title = 'Telefon nie dostał powiadomienia'; Msg = $m; Red = $true; Seconds = 40 } }
 }
+# Tailscale jest potrzebny tylko wtedy, gdy adres panelu jest z Tailscale.
+function Test-Tailnet { return [string]$script:cfg.webUrl -match '^https://[^/:]+\.ts\.net([:/]|$)' }
 function Show-PhoneSetup {
     # Powiadomienia dzialaja tylko na stronie z https, czyli z serwera. Kod QR prowadzi prosto do przycisku.
-    if (-not $script:cfg.webUrl) { Show-Sheet -Title 'Adres serwera' -Msg 'Powiadomienia wysyła panel na serwerze. Wpisz jego adres, zaczyna się od https://' -Ok 'Połącz' -InputText '' -Action { param($a, $v) Set-WebUrl $v }; return }
+    if (-not $script:cfg.webUrl) { Show-Sheet -Title 'Adres serwera' -Msg 'Powiadomienia wysyła panel na Twoim własnym serwerze. Bez serwera działa sam podgląd w domowym Wi-Fi. Masz serwer? Wpisz adres panelu, zaczyna się od https://' -Ok 'Połącz' -InputText '' -Action { param($a, $v) Set-WebUrl $v }; return }
     $q = $null; $node = Get-Node; if ($node) { try { $q = ((& $node (Join-Path $Here 'server.js') qr | Out-String) | ConvertFrom-Json).qr } catch { } }
-    $n = 0; $steps = foreach ($t in 'Włącz Tailscale w telefonie.', 'Zeskanuj kod aparatem telefonu.', 'iPhone: w Safari dotknij Udostępnij, potem «Do ekranu początkowego», i otwórz nową ikonę.', 'Wejdź w Ustawienia i dotknij «Włącz».') {
+    $n = 0; $steps = foreach ($t in @(if (Test-Tailnet) { 'Włącz Tailscale w telefonie.' }) + 'Zeskanuj kod aparatem telefonu.', 'iPhone: w Safari dotknij Udostępnij, potem «Do ekranu początkowego», i otwórz nową ikonę.', 'Wejdź w Ustawienia i dotknij «Włącz».') {
         $n++; $i = Text "$n" 12 '#F5F5F7' 'SemiBold' '0' 'Center'; $i.VerticalAlignment = 'Center'; $c = Box $i '#24FFFFFF' 11 '0' '0,0,10,0'; $c.Width = $c.Height = 22; $c.VerticalAlignment = 'Top'
         $x = Text $t 13 '#F5F5F7' 'Normal' '0,2,0,0'; $x.TextWrapping = 'Wrap'; $r = Columns @($c, $x) @('Auto', '*'); $r.Margin = '0,0,0,12'; $r
     }
@@ -126,39 +128,8 @@ function Show-PhoneSetup {
     Show-Panel 'Powiadomienia na telefonie' '' $(if ($code) { Columns @($l, $code) @('*', 'Auto') } else { $l }) 640 'phone'
 }
 function Get-PhoneRow {
-    $b = Btn 'Wyślij próbne' 'Btn' $null { if (-not (Send-Phone @{ Title = 'Próba z Cambio'; Body = 'Powiadomienia działają.'; Tag = 'proba'; Url = '' } $true)) { Add-Toast @{ Title = 'Nie udało się'; Msg = 'Spróbuj jeszcze raz.' } } }; $b.Margin = '0,0,14,0'; $on = Btn 'Włącz na telefonie' 'Primary' $null { Show-PhoneSetup }; $on.Margin = '0,0,8,0'
-    return New-Setting 'Powiadom na telefon' 'Gdy Claude skończy albo czeka, a nikogo nie ma przy komputerze od minuty. Limity trafiają wtedy na Twój serwer.' (Stack -H @($on, $b, (New-CfgToggle 'notePhone')))
-}
-
-# ------------------------------------------------------------ Stan serwera
-$script:srv = $null; $script:srvAt = [datetime]::MinValue; $script:srvSaid = ''
-function Start-ServerCheck { if ($script:jobs['server'] -or -not (Test-ServerName $script:cfg.backHost)) { return }; $script:srvAt = Get-Date; Start-Script 'server' 'serwer.ps1' @('-To', $script:cfg.backHost) }
-function Complete-Server {
-    param($R)
-    $script:srv = $R; if ($ui.NavSettings.IsChecked -and $script:setTab -eq 'web') { Update-Settings }
-    if (-not $R.ok -or -not $script:cfg.srvWatch) { return }
-    $p = 100 * $R.diskUsed / [Math]::Max([double]1, $R.diskUsed + $R.diskFree); $bad = @($R.apps | Where-Object { $_ -and $_.bad } | ForEach-Object { $_.name }); $k = "$([int]($p -ge 90))|$($bad -join ',')"
-    if ($k -eq $script:srvSaid) { return }; $script:srvSaid = $k
-    if ($p -ge 90) { Add-Toast @{ Title = 'Na serwerze kończy się miejsce'; Msg = ('Zostało {0} GB.' -f [int]($R.diskFree / 1e9)); Red = $true; Seconds = 60 } }
-    if ($bad.Count) { Add-Toast @{ Title = 'Aplikacja na serwerze ma problem'; Msg = ($bad -join ', '); Red = $true; Seconds = 60 } }
-}
-function New-Meter { param([string]$Name, [double]$P, [string]$Info) $r = Row (Text $Name 12.5 '#B3EBEBF5') (Text ('{0:0}%' -f $P) 13 '#F5F5F7' 'SemiBold'); $s = Stack @($r, (Bar $P (Color-For $P) 5 '0,7,0,6'), (Text $Info 11.5 '#80EBEBF5')) -Margin '0,0,22,0'; return $s }
-function Get-ServerRows {
-    $b = Btn $(if ($script:jobs['server']) { 'Sprawdzam...' } else { 'Odśwież' }) 'Btn' $null { Start-ServerCheck; Update-Settings }; $b.IsEnabled = -not $script:jobs['server']; $r = $script:srv
-    if (-not $script:cfg.backHost) { return @((New-Setting 'Stan serwera' 'Miejsce, pamięć i działające aplikacje. Najpierw podaj adres.' (Btn 'Podaj adres' 'Primary' $null { Show-Sheet -Title 'Adres serwera' -Msg 'Na przykład root@192.168.0.10' -Ok 'Połącz' -InputText '' -Action { param($a, $v) if (Test-ServerName $v.Trim()) { $script:cfg.backHost = $v.Trim(); Save-Settings; Start-ServerCheck; Update-Settings } else { Show-Sheet -Title 'To nie wygląda na adres' -Msg 'Na przykład root@192.168.0.10' -Ok 'OK' -NoCancel } } }))) }
-    $d = $(if ($r -and -not $r.ok) { 'Nie mogę połączyć się z serwerem. Sprawdź adres i klucz SSH.' } elseif ($r) { "Sprawdzone o $($script:srvAt.ToString('HH:mm'))." } else { 'Łączę się...' })
-    $rows = @((New-Setting "Serwer $(([string]$script:cfg.backHost).Split('@')[-1])" $d $b))
-    if ($r -and $r.ok) {
-        $g = { param($x) '{0:0.#}' -f ($x / 1e9) }; $dt = $r.diskUsed + $r.diskFree
-        $m = Columns @((New-Meter 'Dysk' (100 * $r.diskUsed / [Math]::Max([double]1, $dt)) "Wolne $(& $g $r.diskFree) z $(& $g $dt) GB"), (New-Meter 'Pamięć' (100 * ($r.memTotal - $r.memFree) / [Math]::Max([double]1, $r.memTotal)) "Wolne $(& $g $r.memFree) z $(& $g $r.memTotal) GB"), (New-Meter 'Procesor' ([Math]::Min([double]100, 100 * $r.load / [Math]::Max([double]1, $r.cores))) "Włączony od $([int][Math]::Floor($r.up / 86400)) dni")) @('*', '*', '*'); $m.Margin = '16,14,0,14'; $rows += $m
-        $apps = @($r.apps | Where-Object { $_ })
-        if ($apps.Count) {
-            $w = New-Object Windows.Controls.WrapPanel
-            foreach ($a in @($apps | Sort-Object @{ E = { -not $_.bad } }, @{ E = { -not $_.on } }, name)) { $n = Text '' 12 $(if ($a.on) { '#EBEBF5' } else { '#80EBEBF5' }); $n.Text = $a.name; $n.MaxWidth = 230; $x = Box (Stack -H @((New-Dot $(if ($a.bad) { '#FF453A' } elseif ($a.on) { '#30D158' } else { '#8E8E99' }) 7 '0,0,7,0'), $n)) '#14FFFFFF' 8 '9,4' '0,0,6,6'; $x.ToolTip = $a.status; [void]$w.Children.Add($x) }
-            $rows += Stack @((Text "Aplikacje: działa $(@($apps | Where-Object { $_.on }).Count) z $($apps.Count)" 12.5 '#B3EBEBF5' 'Normal' '0,0,0,9'), $w) -Margin '16,13,10,8'
-        }
-    }
-    return $rows + (New-Setting 'Pilnuj serwera' 'Sprawdza co godzinę i daje znać, gdy zostaje mało miejsca albo aplikacja ma problem.' (New-CfgToggle 'srvWatch'))
+    $b = Btn 'Wyślij próbne' 'Btn' $null { if (-not $script:cfg.webUrl) { Show-PhoneSetup; return }; if (-not (Send-Phone @{ Title = 'Próba z Cambio'; Body = 'Powiadomienia działają.'; Tag = 'proba'; Url = '' } $true)) { Add-Toast @{ Title = 'Nie udało się'; Msg = 'Spróbuj jeszcze raz.' } } }; $b.Margin = '0,0,14,0'; $on = Btn 'Włącz na telefonie' 'Primary' $null { Show-PhoneSetup }; $on.Margin = '0,0,8,0'
+    return New-Setting 'Powiadom na telefon' 'Gdy Claude skończy albo czeka, a nikogo nie ma przy komputerze od minuty. Limity trafiają wtedy na Twój serwer.' (Stack -H @($on, $b, (New-Toggle ([bool]$script:cfg.notePhone) { param($c, $e) if ($c.IsChecked -and -not $script:cfg.webUrl) { $c.IsChecked = $false; Show-PhoneSetup; return }; $script:cfg.notePhone = [bool]$c.IsChecked; Save-Settings })))
 }
 
 # ------------------------------------------------------------ Czaty dostepne w telefonie
@@ -167,7 +138,6 @@ function Add-Remote {
     $ui.ChatInfo.Text = ''; $ui.ApplyEdits.Visibility = $(if ($script:chatEdits) { 'Visible' } else { 'Collapsed' }); $rows = @(); $seen = @{}
     $mk = { param($T, $Sub, $Url, $Chat) $n = Text '' 13.5; $n.Text = $T; $b = Stack -H @((New-CopyButton $Url 'Kopiuj adres'), (Btn 'E8A7' 'Icon' $Url { param($x, $e) if ($x.Tag -match '^https://claude\.ai/code/session_\w+$') { Start-Process $x.Tag } } 'Otwórz w przeglądarce')); $r = Row (Stack @($n, (Text $Sub 11.5 '#80EBEBF5' 'Normal' '0,2,0,0'))) $b '16,9,10,9'; if ($Chat) { $r.Background = Brush '#01000000'; $r.Cursor = 'Hand'; $r.Tag = $Chat; $r.Add_MouseLeftButtonUp({ param($x, $e) Show-ChatView $x.Tag }) }; $r }
     foreach ($x in $script:live) { if (-not $x.bridge -or $seen[$x.bridge]) { continue }; $seen[$x.bridge] = $true; $c = $script:chatAll | Where-Object { $_.id -eq $x.id -or ($_.cli -and $_.cli -eq $x.cli) } | Select-Object -First 1; $rows += & $mk $(if ($c) { $c.title } else { $x.name }) $(if ($x.busy) { 'Na tym komputerze, Claude pracuje' } else { 'Na tym komputerze' }) "https://claude.ai/code/$($x.bridge)" $c }
-    foreach ($x in @($(if ($script:srv -and $script:srv.ok) { $script:srv.chats }) | Where-Object { $_ -and $_.bridge })) { if ($seen[$x.bridge]) { continue }; $seen[$x.bridge] = $true; $rows += & $mk $x.name 'Na serwerze' "https://claude.ai/code/$($x.bridge)" $null }
     [void]$ui.ChatList.Children.Add((Wrap 'Te czaty otworzysz w aplikacji Claude na telefonie. Czat z komputera działa tam, dopóki komputer jest włączony.' 13 '#9CEBEBF5' '4,14,0,0'))
     if ($rows.Count) { [void]$ui.ChatList.Children.Add((New-Group $rows '0,12,0,0')) } else { [void]$ui.ChatList.Children.Add((New-Card (Stack @((Text 'Żaden otwarty czat nie jest dostępny w telefonie' 13.5 '#F5F5F7' 'SemiBold'), (Wrap 'Włącz w Claude funkcję Remote Control dla wybranego czatu, a pojawi się tutaj.' 12.5 '#B3EBEBF5' '0,3,0,0'))) '16,13')); $ui.ChatList.Children[$ui.ChatList.Children.Count - 1].Margin = '0,12,0,0' }
     $ui.ChatInfo.Text = L "Czaty w telefonie: $($rows.Count)"
@@ -222,7 +192,6 @@ function Complete-New {
     if (-not $r.ok -and $Key -ne 'phone') { Write-Log "Dodatek $Key`: $($r.error)" }
     switch ($Key) {
         'phone' { Complete-Phone $r }
-        'server' { Complete-Server $r; if ($script:remOn -and $ui.NavChats.IsChecked) { Update-Chats } }
         'compare' { if ($script:cmp -and $script:sheetView.Key -eq 'compare') { if (-not $r.ok) { $script:cmp.Err = 'nofile' } elseif ($r.id -eq "$($script:cmp.A.cli)|$($script:cmp.B.cli)") { $script:cmp.R = $r }; Show-Compare } }
         'timeline' { if ($script:line -and $script:sheetView.Key -eq 'timeline') { if (-not $r.ok) { $script:line.Err = 'nofile' } elseif ($r.key -eq $script:line.Key) { $script:line.R = $r }; Update-Timeline } }
     }

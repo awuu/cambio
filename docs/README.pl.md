@@ -13,7 +13,7 @@ Gdy na jednym koncie kończy się limit, przełączasz się na drugie i pracujes
 
 Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym koncie. Cambio ostrzega, zanim limit się skończy, i może przełączyć konto samo, gdy Claude skończy pisać. Daje też znać, że Claude skończył pracę, więc nie musisz pilnować okna.
 
-<a href="#install">Instalacja</a> · <a href="#accounts">Konta</a> · <a href="#summary">Podsumowanie</a> · <a href="#limits">Limity i powiadomienia</a> · <a href="#phone">Panel w telefonie</a> · <a href="#island">Dynamic island</a> · <a href="#find">Szukanie i przełączanie</a> · <a href="#chats">Czaty</a> · <a href="#themes">Twój język i kolory</a> · <a href="#safe">Kopia i serwer</a> · <a href="#privacy">Prywatność</a> · <a href="#faq">Pytania</a> · <a href="#contribute">Współpraca</a> · <a href="../LICENSE">MIT</a>
+<a href="#install">Instalacja</a> · <a href="#accounts">Konta</a> · <a href="#summary">Podsumowanie</a> · <a href="#limits">Limity i powiadomienia</a> · <a href="#phone">Panel w telefonie</a> · <a href="#island">Dynamic island</a> · <a href="#find">Szukanie i przełączanie</a> · <a href="#chats">Czaty</a> · <a href="#themes">Twój język i kolory</a> · <a href="#safe">Kopia i raporty</a> · <a href="#privacy">Prywatność</a> · <a href="#faq">Pytania</a> · <a href="#contribute">Współpraca</a> · <a href="../LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="Konta"></picture><br><b>Konta</b><br><sub>Widzisz każde konto z limitem 5 godzin i tygodniowym. Przełączasz jednym kliknięciem, a czaty idą z Tobą.<br><a href="img/accounts-dark.png">Pełny rozmiar</a></sub><a id="accounts"></a></td>
@@ -110,11 +110,10 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. 
 
 <a id="safe"></a>
 
-### Kopia, raporty i serwer
+### Kopia i raporty
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="img/backup.png" alt="Kopia i raporty"><br><b>Kopia i raporty</b><br><sub>Kopia ręczna albo co tydzień, z treścią rozmów lub bez, i przywracanie z pliku. Co poniedziałek raport zużycia w PDF.<br><a href="img/backup.png">Pełny rozmiar</a></sub></td>
-<td width="50%" align="center" valign="top"><img src="img/server.png" alt="Stan Twojego serwera"><br><b>Stan Twojego serwera</b><br><sub>Dysk, pamięć i działające aplikacje na własnym serwerze. Cambio ostrzeże, gdy kończy się miejsce albo aplikacja ma problem.<br><a href="img/server.png">Pełny rozmiar</a></sub></td>
+<td align="center" valign="top"><img src="img/backup.png" alt="Kopia i raporty"><br><b>Kopia i raporty</b><br><sub>Kopia ręczna albo co tydzień, z treścią rozmów lub bez, i przywracanie z pliku. Co poniedziałek raport zużycia w PDF.<br><a href="img/backup.png">Pełny rozmiar</a></sub></td>
 </tr></table>
 
 ### Co jeszcze

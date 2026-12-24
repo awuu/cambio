@@ -1,5 +1,5 @@
 ﻿# Kopia zapasowa Cambio: -Make tworzy zip, -Restore dodaje z niego brakujace czaty i wczytuje ustawienia. Wynik: JSON.
-param([string]$Make = '', [string]$Restore = '', [switch]$Full, [int]$Keep = 0, [string]$SendTo = '', [string]$Projects = (Join-Path $env:USERPROFILE '.claude\projects'), [string]$Chats = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ClaudeChats'), [string]$App = $PSScriptRoot)
+param([string]$Make = '', [string]$Restore = '', [switch]$Full, [int]$Keep = 0, [string]$SendTo = '', [string]$Projects = (Join-Path $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }) 'projects'), [string]$Chats = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ClaudeChats'), [string]$App = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 # Bez kluczy, kodow i plikow, ktore odtworza sie same.

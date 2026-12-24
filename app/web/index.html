@@ -216,8 +216,8 @@ const views = {
     const a = D.accounts.find(x => x.open) || D.accounts[0]; if (!a) return '<p class="s">Panel czeka na dane z komputera</p>';
     const old = Date.now() - (D.now || Date.now()) > 12 * 60000;
     const lim = (t, w) => `<div class="lim"><div class="s">${t}</div><div class="big">${pct(w)}</div>${bar(w ? w.percent : 0, w && w.percent >= 85 ? 'var(--crit)' : colorOf(a))}<div class="x">${!w ? 'Brak odczytu limitu' : w.resetsAtMs ? 'Odnowi się ' + leftText(w.resetsAtMs) : ''}</div></div>`;
-    const rest = D.accounts.filter(x => x !== a).map(x => `<div class="card acc in1">${ring(x, 44, 3.5, 32)}<div class="clip"><div class="clip" data-raw style="font-weight:600">${esc(x.label)}</div>${x.email ? `<div class="s clip" data-raw>${esc(x.email)}</div>` : ''}<div class="s">${x.email ? `${pct(x.five)}  ·  ${pct(x.seven)}` : 'Niezalogowane'}</div></div></div>`)
-      .concat(D.agents.filter(g => AGENT[g.id]).map(g => `<div class="card acc in1"><div class="agent" style="background:${AGENT[g.id][0]}"><svg viewBox="0 0 24 24">${AGENT[g.id][1]}</svg></div><div class="clip"><div data-raw style="font-weight:600">${esc(g.name)}</div><div class="s">${g.five && g.seven ? `${pct(g.five)}  ·  ${pct(g.seven)}` : g.seven ? 'Tydzień ' + pct(g.seven) : g.five ? '5 godzin ' + pct(g.five) : g.tokens ? fmt(g.tokens) + ' tokenów łącznie' : 'Jeszcze bez zużycia'}</div></div></div>`));
+    const rest = D.accounts.filter(x => x !== a).map(x => `<div class="card acc in1">${ring(x, 44, 3.5, 32)}<div class="clip"><div class="clip" data-raw style="font-weight:600">${esc(x.label)}</div>${x.email ? `<div class="s clip" data-raw>${esc(x.email)}</div>` : ''}<div class="s">${x.email ? `5 godzin ${pct(x.five)}  ·  Tydzień ${pct(x.seven)}` : 'Niezalogowane'}</div></div></div>`)
+      .concat(D.agents.filter(g => AGENT[g.id]).map(g => `<div class="card acc in1"><div class="agent" style="background:${AGENT[g.id][0]}"><svg viewBox="0 0 24 24">${AGENT[g.id][1]}</svg></div><div class="clip"><div data-raw style="font-weight:600">${esc(g.name)}</div><div class="s">${g.five && g.seven ? `5 godzin ${pct(g.five)}  ·  Tydzień ${pct(g.seven)}` : g.seven ? 'Tydzień ' + pct(g.seven) : g.five ? '5 godzin ' + pct(g.five) : g.tokens ? fmt(g.tokens) + ' tokenów łącznie' : 'Jeszcze bez zużycia'}</div></div></div>`));
     const t = perDay('all').t, ks = Object.keys(t).sort(); let map = '';
     if (ks.length) { const w = wide() - 34, side = phone() ? 0 : 210, size = phone() ? 16 : 18, n = Math.max(12, Math.min(Math.floor((w - side) / size), phone() ? 99 : Math.ceil(gapDays(day(ks[0]), now()) / 7) + 1)); let w7 = 0; for (let i = 0; i < 7; i++) w7 += t[key(plus(now(), -i))] || 0;
       map = `<div class="card map in1"><h3>Aktywność</h3><div class="in">${heat(t, n, size)}<div class="nums">${[['Dzisiaj', fmt(t[key(now())] || 0)], ['7 dni', fmt(w7)], ['Seria dni', streak(t)]].map(x => `<div><span class="s">${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}</div></div></div>`; }
@@ -336,13 +336,14 @@ async function load() {
 }
 // Powiadomienia na tym telefonie: zawsze widac, czy dzialaja, a jesli nie, to co zrobic.
 let said = '';
+const tailnet = u => /^https:\/\/[^/:]+\.ts\.net([:/]|$)/.test(u || '');
 function bellCard() {
   const c = { off: ['Powiadomienia na tym telefonie', `Dam znać, gdy Claude skończy, i przy 65% oraz ${D.threshold}% limitu.`, '<button class="btn main" id="bell">Włącz</button>'],
     on: ['Powiadomienia są włączone', `Dam znać, gdy Claude skończy, i przy 65% oraz ${D.threshold}% limitu.`, '<button class="btn" id="belltest">Wyślij próbne</button><button class="btn" id="belloff">Wyłącz</button>'],
     install: ['Powiadomienia na tym telefonie', '<ol><li>W Safari dotknij Udostępnij.</li><li>Wybierz «Do ekranu początkowego».</li><li>Otwórz nową ikonę i dotknij «Włącz».</li></ol>', ''],
     blocked: ['Powiadomienia są zablokowane', 'Telefon ma zapisaną odmowę. Otwórz Ustawienia telefonu, potem Powiadomienia, znajdź Cambio i zezwól.', ''],
     old: ['Powiadomienia na tym telefonie', 'Ta przeglądarka ich nie obsługuje. Na iPhonie potrzebny jest iOS 16.4 albo nowszy.', ''],
-    lan: ['Powiadomienia na tym telefonie', D.server ? 'Ta strona działa bez https, więc telefon nie pozwala na powiadomienia. Włączysz je na stronie z serwera. Telefon musi mieć włączony Tailscale.' : 'Ta strona działa bez https, więc telefon nie pozwala na powiadomienia. Potrzebny jest panel na serwerze.', /^https:/.test(D.server || '') ? `<a class="btn main" href="${esc(D.server)}#ustawienia" target="_blank" rel="noopener">Otwórz</a>` : ''] }[push];
+    lan: ['Powiadomienia na tym telefonie', D.server ? 'Ta strona działa bez https, więc telefon nie pozwala na powiadomienia. Włączysz je na stronie z serwera.' + (tailnet(D.server) ? ' Telefon musi mieć włączony Tailscale.' : '') : 'Ta strona działa bez https, więc telefon nie pozwala na powiadomienia. Potrzebny jest panel na serwerze.', /^https:/.test(D.server || '') ? `<a class="btn main" href="${esc(D.server)}#ustawienia" target="_blank" rel="noopener">Otwórz</a>` : ''] }[push];
   return c ? `<div class="card note bell"><div><b>${c[0]}</b><div class="s">${c[1]}</div>${said ? `<div class="s" role="status" style="color:var(--t1);margin-top:6px">${said}</div>` : ''}</div>${c[2] ? `<div class="bt">${c[2]}</div>` : ''}</div>` : '';
 }
 const post = (u, o) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
@@ -381,7 +382,7 @@ async function bell(b) {
     const s = await mine(); said = '';
     if (s && b.id === 'belltest') await probe(s); else if (s) { await post('/api/unsubscribe', { endpoint: s.endpoint }); await s.unsubscribe(); }
     await pushState();
-  } catch (e) { said = 'Nie udało się. Sprawdź internet i Tailscale, potem spróbuj jeszcze raz.'; }
+  } catch (e) { said = tailnet(location.origin) ? 'Nie udało się. Sprawdź internet i Tailscale, potem spróbuj jeszcze raz.' : 'Nie udało się. Sprawdź internet, potem spróbuj jeszcze raz.'; }
   draw();
 }
 document.addEventListener('click', e => {

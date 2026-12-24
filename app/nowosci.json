@@ -1,5 +1,41 @@
 [
  {
+  "version": "1.1.8",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Claude skończył: teraz zawsze dostaniesz znać|Powiadomienie przychodzi także wtedy, gdy piszesz w innym czacie, przy krótszych odpowiedziach i po zadaniach w tle.",
+    "Claude has finished: you now always hear about it|You are notified also when you write in another chat, for shorter answers and after background tasks.",
+    "Claude закончил: теперь вы всегда узнаете|Уведомление приходит и когда вы пишете в другом чате, и при коротких ответах, и после фоновых задач.",
+    "Claude 已完成：现在总会通知你|即使你在另一个对话中输入、回答较短或后台任务结束后，也会收到通知。"
+   ],
+   [
+    "Opisane limity|Przy każdym koncie widać, który procent to 5 godzin, a który tydzień.",
+    "Labelled limits|Every account now says which percentage is the 5-hour limit and which is the weekly one.",
+    "Подписанные лимиты|У каждого аккаунта видно, какой процент относится к 5 часам, а какой к неделе.",
+    "限额有了标注|每个账户都会标明哪个百分比是 5 小时限额，哪个是每周限额。"
+   ],
+   [
+    "Powiadomienia na telefonie bez Tailscale|Cambio wspomina o Tailscale tylko wtedy, gdy Twój serwer go używa. Bez serwera od razu mówi, czego potrzeba.",
+    "Phone notifications without Tailscale|Cambio mentions Tailscale only when your server uses it. Without a server it tells you what you need.",
+    "Уведомления на телефоне без Tailscale|Cambio упоминает Tailscale, только если его использует ваш сервер. Без сервера сразу видно, что нужно.",
+    "无需 Tailscale 的手机通知|只有当你的服务器使用 Tailscale 时，Cambio 才会提到它。没有服务器时，会直接说明需要什么。"
+   ],
+   [
+    "Prostsze ustawienia telefonu|Zniknął podgląd dysku i aplikacji serwera. Panel w telefonie i kopia na serwer działają jak wcześniej.",
+    "Simpler phone settings|The view of a server’s disk and apps is gone. The phone panel and backup to a server work as before.",
+    "Проще настройки телефона|Просмотр диска и приложений сервера убран. Панель в телефоне и копия на сервер работают как раньше.",
+    "更简单的手机设置|已移除服务器磁盘和应用的查看功能。手机面板和备份到服务器照常使用。"
+   ],
+   [
+    "Lepszy start dla nowych osób|Jasne komunikaty, gdy nie masz Claude, serwera, czatów, Bluetooth albo Chrome.",
+    "Better start for new users|Clear messages when you have no Claude, server, chats, Bluetooth or Chrome.",
+    "Лучше для новых пользователей|Понятные сообщения, если нет Claude, сервера, чатов, Bluetooth или Chrome.",
+    "新用户体验更好|没有 Claude、服务器、对话、蓝牙或 Chrome 时会有清楚的提示。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.7",
   "date": "2026-12-24",
   "items": [

@@ -291,7 +291,8 @@ function New-IsleBattery {
     if ($script:quick -and $script:quick.bluetooth -eq $false) {
         $b = Btn $(if ($script:quickWait -eq 'Bluetooth') { 'Włączam...' } else { 'Włącz' }) 'Btn' 'Bluetooth' { param($b, $e) Switch-Radio $b.Tag }; $b.VerticalAlignment = 'Center'
         [void]$s.Children.Add((New-IsleTile (Row (Stack @((Text 'Bluetooth jest wyłączony' 13 '#F5F5F7' 'SemiBold'), (Text 'Po włączeniu pokażę tu słuchawki, myszkę i klawiaturę.' 12 '#9CEBEBF5' 'Normal' '0,2,8,0'))) $b) '14,10' '0,6,0,0'))
-    } elseif ($null -eq $script:batt) { [void]$s.Children.Add((Text 'Szukam urządzeń...' 12 '#9CEBEBF5' 'Normal' '0,4,0,0' 'Center')) }
+    } elseif ($script:quick -and $null -eq $script:quick.bluetooth) { [void]$s.Children.Add((Text 'Ten komputer nie ma Bluetooth.' 12 '#9CEBEBF5' 'Normal' '0,4,0,0' 'Center')) }
+    elseif ($null -eq $script:batt) { [void]$s.Children.Add((Text 'Szukam urządzeń...' 12 '#9CEBEBF5' 'Normal' '0,4,0,0' 'Center')) }
     elseif (-not $script:batt.Count) { [void]$s.Children.Add((Text 'Żadne urządzenie Bluetooth nie podaje teraz stanu baterii.' 12 '#9CEBEBF5' 'Normal' '0,4,0,0' 'Center')) }
     return $s
 }
@@ -320,11 +321,11 @@ function New-IsleQuick {
     $wn = $(if ($script:quickWait -eq 'WiFi') { 'Zmieniam...' } elseif ($q -and $q.wifi -and $q.net) { $q.net + $(if ($q.signal) { "  $($q.signal)%" }) } else { 'Wi-Fi' }); $bn = $(if ($script:quickWait -eq 'Bluetooth') { 'Zmieniam...' } else { 'Bluetooth' })
     $open = { param($x, $e) Start-Process $x.Tag; Close-Island }; $g = New-Object Windows.Controls.Primitives.UniformGrid; $g.Columns = 3
     foreach ($t in @(
-        (New-QuickTile 'E701' $wn ([bool]($q -and $q.wifi)) { param($x, $e) if (-not $e.Handled) { Switch-Radio 'WiFi' } } $null 'ms-settings:network-wifi' 'Włącz albo wyłącz Wi-Fi'),
-        (New-QuickTile 'E702' $bn ([bool]($q -and $q.bluetooth)) { param($x, $e) if (-not $e.Handled) { Switch-Radio 'Bluetooth' } } $null 'ms-settings:bluetooth' 'Włącz albo wyłącz Bluetooth'),
+        $(if (-not $q -or $null -ne $q.wifi) { New-QuickTile 'E701' $wn ([bool]($q -and $q.wifi)) { param($x, $e) if (-not $e.Handled) { Switch-Radio 'WiFi' } } $null 'ms-settings:network-wifi' 'Włącz albo wyłącz Wi-Fi' }),
+        $(if (-not $q -or $null -ne $q.bluetooth) { New-QuickTile 'E702' $bn ([bool]($q -and $q.bluetooth)) { param($x, $e) if (-not $e.Handled) { Switch-Radio 'Bluetooth' } } $null 'ms-settings:bluetooth' 'Włącz albo wyłącz Bluetooth' }),
         (New-QuickTile 'E709' 'Samolotowy' $false $open 'ms-settings:network-airplanemode' '' 'Otwiera ustawienia Windows'),
         (New-QuickTile 'E776' 'Ułatwienia' $false $open 'ms-settings:easeofaccess' '' 'Otwiera ustawienia Windows'),
         (New-QuickTile 'E863' 'Oszczędzanie' $false $open 'ms-settings:batterysaver' '' 'Otwiera ustawienia Windows'),
-        (New-QuickTile 'E7F0' 'Napisy na żywo' $false $open 'LiveCaptions.exe' '' 'Włącza napisy Windows'))) { [void]$g.Children.Add($t) }
+        $(if (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\LiveCaptions.exe')) { New-QuickTile 'E7F0' 'Napisy na żywo' $false $open 'LiveCaptions.exe' '' 'Włącza napisy Windows' }))) { if ($t) { [void]$g.Children.Add($t) } }
     return Columns @($left, $g) @('9*', '11*') | ForEach-Object { $_.Children[1].Margin = '10,0,0,0'; $_ }
 }

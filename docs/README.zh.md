@@ -13,7 +13,7 @@
 
 你随时可以看到每个账户的 5 小时限额和每周限额还剩多少。Cambio 会在限额用完之前提醒你，也可以在 Claude 写完后自动切换。Claude 完成工作时它也会通知你，不必一直盯着窗口。
 
-<a href="#install">安装</a> · <a href="#accounts">账户</a> · <a href="#summary">汇总</a> · <a href="#limits">限额和通知</a> · <a href="#phone">手机面板</a> · <a href="#island">灵动岛</a> · <a href="#find">搜索和切换</a> · <a href="#chats">对话</a> · <a href="#themes">你的语言和颜色</a> · <a href="#safe">备份和服务器</a> · <a href="#privacy">隐私</a> · <a href="#faq">常见问题</a> · <a href="#contribute">参与贡献</a> · <a href="../LICENSE">MIT</a>
+<a href="#install">安装</a> · <a href="#accounts">账户</a> · <a href="#summary">汇总</a> · <a href="#limits">限额和通知</a> · <a href="#phone">手机面板</a> · <a href="#island">灵动岛</a> · <a href="#find">搜索和切换</a> · <a href="#chats">对话</a> · <a href="#themes">你的语言和颜色</a> · <a href="#safe">备份和报告</a> · <a href="#privacy">隐私</a> · <a href="#faq">常见问题</a> · <a href="#contribute">参与贡献</a> · <a href="../LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="账户"></picture><br><b>账户</b><br><sub>查看每个账户的 5 小时和每周限额。一键切换，对话随你保留。<br><a href="img/accounts-dark.png">查看原图</a></sub><a id="accounts"></a></td>
@@ -52,7 +52,7 @@
 在手机上查看相同的账户、限额、图表、排行和对话列表。添加到主屏幕后，它会像应用一样打开。面板仅供查看，无法从中切换或更改任何内容。
 
 - **在家庭 Wi-Fi 中：**设置 → 面板和手机 → 本网络，然后扫描二维码。不需要服务器。
-- **在任何地方：**用 Docker 在你自己的服务器上运行。参见 [app/docker/README.md](../app/docker/README.md)（波兰语）。
+- **在任何地方：**用 Docker 在你自己的服务器上运行。参见 [app/docker/README.md](../app/docker/README.md)。
 - **手机通知：**限额即将用完时，以及 Claude 完成或等待回复而电脑前一分钟无人时，由服务器发送。需要使用带 HTTPS 的服务器版本。
 - **手机上的对话：**Cambio 会列出已开启 Remote Control 的对话，你可以在 Claude 应用中打开。
 
@@ -110,11 +110,10 @@
 
 <a id="safe"></a>
 
-### 备份、报告和服务器
+### 备份和报告
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="img/backup.png" alt="备份和报告"><br><b>备份和报告</b><br><sub>手动或每周备份，可选择是否包含对话内容，并可从文件恢复。每周一生成 PDF 用量报告。<br><a href="img/backup.png">查看原图</a></sub></td>
-<td width="50%" align="center" valign="top"><img src="img/server.png" alt="服务器状态"><br><b>服务器状态</b><br><sub>查看自己服务器的磁盘、内存和运行中的应用。空间不足或应用出现问题时，Cambio 会提醒你。<br><a href="img/server.png">查看原图</a></sub></td>
+<td align="center" valign="top"><img src="img/backup.png" alt="备份和报告"><br><b>备份和报告</b><br><sub>手动或每周备份，可选择是否包含对话内容，并可从文件恢复。每周一生成 PDF 用量报告。<br><a href="img/backup.png">查看原图</a></sub></td>
 </tr></table>
 
 ### 更多

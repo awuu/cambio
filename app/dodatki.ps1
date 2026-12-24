@@ -5,6 +5,7 @@
 $UpdateUrl = 'https://raw.githubusercontent.com/awuu/cambio/main/update'; $UpdateFiles = 'https://github.com/awuu/cambio/releases/download/v{0}'
 $DocDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Cambio'
 $ExtraJs = Join-Path $Here 'extras.js'
+function Get-ProjectsDir { return Join-Path $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }) 'projects' }
 function Get-Node { return (Get-Command node -ErrorAction SilentlyContinue).Source }
 function Start-Extra {
     # Zadanie w extras.js. Argumenty ida przez plik, wiec cudzyslowy i polskie znaki sa bezpieczne.
@@ -44,7 +45,7 @@ function Set-Theme { param([string]$T) if ($script:cfg.theme -eq $T) { return };
 # ------------------------------------------------------------ Kolejka powiadomien
 # Nowe powiadomienie nie kasuje tego, ktore jest na ekranie.
 $script:toastQueue = New-Object Collections.Queue
-function Add-Toast { param([hashtable]$T) if ($script:toastQueue.Count -lt 6) { $script:toastQueue.Enqueue($T) }; Step-ToastQueue }
+function Add-Toast { param([hashtable]$T) if ($script:toastQueue.Count -lt 12) { $script:toastQueue.Enqueue($T) }; Step-ToastQueue }
 function Step-ToastQueue { if ($script:toastQueue.Count -and -not $script:toastUntil -and -not $testMode) { $t = $script:toastQueue.Dequeue(); if (Test-Locked) { $t = @{ Title = $t.Title; Msg = 'Odblokuj Cambio, żeby zobaczyć więcej.'; Ok = 'Odblokuj'; Action = { Show-Window }; Seconds = 20 } }; Show-Toast @t } }
 
 # ------------------------------------------------------------ Limit sie odnowil
@@ -65,12 +66,13 @@ function Watch-Resets {
 # Osobny watek czyta koncowki rozmow, wiec okno nie zwalnia.
 Add-Code @'
 using System; using System.Collections.Generic; using System.IO; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Runtime.InteropServices;
-public class TurnEvent { public string Id; public bool Waiting; public double Seconds; }
+public class TurnEvent { public string Id; public bool Waiting, Elsewhere; public double Seconds; public DateTime Asked; }
 public static class TurnWatch {
     static FileSystemWatcher w; static Timer t; static readonly object gate = new object();
     static readonly Dictionary<string, DateTime> dirty = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
     static readonly Dictionary<string, string> seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     static readonly Queue<TurnEvent> ready = new Queue<TurnEvent>(); static string root; static int busy;
+    static readonly Dictionary<string, DateTime> touched = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
     static readonly Regex time = new Regex("\"timestamp\":\"([^\"]+)\"", RegexOptions.RightToLeft);
     public static void Start(string dir) {
         if (w != null || !Directory.Exists(dir)) return;
@@ -78,8 +80,10 @@ public static class TurnWatch {
         w.Changed += delegate(object s, FileSystemEventArgs e) {
             // Tylko rozmowy glowne: <projekt>\<id>.jsonl. Subagenci leza glebiej.
             if (e.FullPath.Substring(root.Length + 1).Split('\\').Length != 2) return;
-            lock (gate) dirty[e.FullPath] = DateTime.UtcNow;
+            lock (gate) dirty[e.FullPath] = touched[e.FullPath] = DateTime.UtcNow;
         };
+        // Przepelniony bufor gubi zdarzenia, wiec sprawdzam wszystko, co zmienilo sie przed chwila.
+        w.Error += delegate { try { foreach (string d in Directory.GetDirectories(root)) foreach (string f in Directory.GetFiles(d, "*.jsonl")) if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalSeconds < 120) lock (gate) dirty[f] = touched[f] = DateTime.UtcNow; } catch (Exception) { } };
         w.EnableRaisingEvents = true; t = new Timer(Step, null, 2000, 2000);
     }
     static void Step(object o) {
@@ -87,16 +91,26 @@ public static class TurnWatch {
         try {
             List<string> now = new List<string>();
             lock (gate) { foreach (KeyValuePair<string, DateTime> k in dirty) if ((DateTime.UtcNow - k.Value).TotalSeconds >= 3) now.Add(k.Key); foreach (string f in now) dirty.Remove(f); }
-            foreach (string f in now) { try { string mark; TurnEvent e = Look(f, out mark); if (e == null) continue; string old; if (seen.TryGetValue(f, out old) && old == mark) continue; seen[f] = mark; lock (gate) ready.Enqueue(e); } catch (IOException) { } }
+            foreach (string f in now) { try { string mark; TurnEvent e = Look(f, out mark); if (e == null) continue; string old; if (seen.TryGetValue(f, out old) && old == mark) continue; seen[f] = mark; e.Elsewhere = Elsewhere(f, e.Asked); lock (gate) ready.Enqueue(e); } catch (IOException) { lock (gate) if (!dirty.ContainsKey(f)) dirty[f] = DateTime.UtcNow; } }
         } catch (Exception) { } finally { busy = 0; }
+    }
+    // Wiadomosc od czlowieka, a nie wynik narzedzia ani zadania w tle.
+    static bool Human(string l) { return l.Contains("\"type\":\"user\"") && l.Contains("\"message\"") && !l.Contains("\"tool_result\"") && !l.Contains("\"isSidechain\":true") && !l.Contains("\"isMeta\":true") && !l.Contains("\"kind\":\"task-notification\"") && !l.Contains("\"content\":\"<task-notification"); }
+    static string[] Tail(string file) {
+        using (FileStream s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+            int n = (int)Math.Min(s.Length, 3 << 20); s.Seek(-n, SeekOrigin.End); byte[] b = new byte[n]; int r = 0, k; while (r < n && (k = s.Read(b, r, n - r)) > 0) r += k; return Encoding.UTF8.GetString(b, 0, r).Split('\n');
+        }
+    }
+    // Czy po tym pytaniu czlowiek pisal juz w innym czacie? Wtedy tego nie ma przed oczami.
+    static bool Elsewhere(string file, DateTime asked) {
+        List<string> o = new List<string>(); lock (gate) foreach (KeyValuePair<string, DateTime> k in touched) if (k.Value > asked && !string.Equals(k.Key, file, StringComparison.OrdinalIgnoreCase)) o.Add(k.Key);
+        foreach (string f in o) { try { string[] L = Tail(f); for (int i = L.Length - 1; i >= 0; i--) if (Human(L[i])) { if (When(L[i]) > asked) return true; break; } } catch (Exception) { } }
+        return false;
     }
     static DateTime When(string l) { Match m = time.Match(l); DateTime d; return m.Success && DateTime.TryParse(m.Groups[1].Value, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out d) ? d : DateTime.MinValue; }
     public static TurnEvent Look(string file, out string mark) {
-        mark = ""; string txt;
-        using (FileStream s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
-            int n = (int)Math.Min(s.Length, 3 << 20); s.Seek(-n, SeekOrigin.End); byte[] b = new byte[n]; int r = 0, k; while (r < n && (k = s.Read(b, r, n - r)) > 0) r += k; txt = Encoding.UTF8.GetString(b, 0, r);
-        }
-        string[] L = txt.Split('\n'); TurnEvent e = null; DateTime end = DateTime.MinValue;
+        mark = "";
+        string[] L = Tail(file); TurnEvent e = null; DateTime end = DateTime.MinValue;
         for (int i = L.Length - 1; i >= 0; i--) {
             string l = L[i]; bool a = l.Contains("\"type\":\"assistant\",\"") || l.Contains("\"type\":\"assistant\"}") || (l.Contains("\"type\":\"assistant\"") && l.Contains("\"role\":\"assistant\"")), u = !a && l.Contains("\"type\":\"user\"") && l.Contains("\"message\"");
             if (!a && !u) continue;
@@ -107,23 +121,33 @@ public static class TurnWatch {
                 bool done = l.Contains("\"stop_reason\":\"end_turn\"") || l.Contains("\"stop_reason\":\"stop_sequence\""), ask = l.Contains("\"type\":\"tool_use\"") && (l.Contains("\"name\":\"AskUserQuestion\"") || l.Contains("\"name\":\"ExitPlanMode\""));
                 if (!done && !ask) return null;
                 e = new TurnEvent(); e.Id = Path.GetFileNameWithoutExtension(file); e.Waiting = ask; e.Seconds = 1e6; end = When(l); mark = end.Ticks + (ask ? "?" : ".");
-            } else if (u && !l.Contains("\"tool_result\"")) { DateTime st = When(l); if (st > DateTime.MinValue) e.Seconds = (end - st).TotalSeconds; break; }
+            } else if (u && Human(l)) { DateTime st = When(l); if (st > DateTime.MinValue) { e.Seconds = (end - st).TotalSeconds; e.Asked = st; } break; }
         }
         return e;
     }
     public static TurnEvent Next() { lock (gate) return ready.Count > 0 ? ready.Dequeue() : null; }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder b, int n);
+    public static string FrontTitle() { StringBuilder b = new StringBuilder(600); GetWindowTextW(GetForegroundWindow(), b, 600); return b.ToString(); }
     public static string Front() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); try { return System.Diagnostics.Process.GetProcessById((int)p).ProcessName.ToLowerInvariant(); } catch (Exception) { return ""; } }
 }
 '@
+# Czy ten czat jest wlasnie na ekranie? Okno Claude ma tytul «Nazwa czatu — Claude». Bez tytulu liczy sie to, gdzie ostatnio pisales.
+function Test-ChatSeen {
+    param([string]$Front, [string]$Title, [string[]]$Names, [bool]$Elsewhere)
+    if ($Front -ne 'claude') { return $false }
+    $names = @($Names | Where-Object { $_ }); if ($names.Count -and $Title -match '^(.+\S)\s+\p{Pd}\s+Claude$') { return $names -contains $Matches[1] }
+    return -not $Elsewhere
+}
 function Watch-Turns {
+    # Folder rozmow powstaje dopiero z pierwszym czatem. Gdy obserwator dziala, Start nic nie robi.
+    if (-not $testMode) { [TurnWatch]::Start((Get-ProjectsDir)) }
     while ($e = [TurnWatch]::Next()) {
-        if (-not $e.Waiting -and $e.Seconds -lt 30) { continue }
+        if (-not $e.Waiting -and $e.Seconds -lt 10) { continue }
         $c = $script:chats | Where-Object { $_.cli -eq $e.Id } | Select-Object -First 1; $name = $(if ($c) { Get-ChatTitle $c.id $c.title } else { '' }); $can = $c -and $c.id -like 'local_*'
         Add-PhoneNote $e $(if ($name) { "Czat: $name" } else { 'Nowy czat' }) ([string]$script:remoteIds[$e.Id])
-        # Gdy patrzysz na Claude, powiadomienie tylko przeszkadza.
-        if (-not $script:cfg.noteDone -or [TurnWatch]::Front() -eq 'claude') { continue }
+        if (-not $script:cfg.noteDone -or (Test-ChatSeen ([TurnWatch]::Front()) ([TurnWatch]::FrontTitle()) @($name, $(if ($c) { [string]$c.title })) $e.Elsewhere)) { continue }
         Add-Toast @{ Title = $(if ($e.Waiting) { 'Claude czeka na odpowiedź' } else { 'Claude skończył' }); Msg = $(if ($name) { "Czat: $name" } else { 'Nowy czat' }); Ok = $(if ($can) { 'Otwórz czat' } else { '' }); Action = { param($x) Open-Chat $x }; Arg = $(if ($can) { $c.id }); Seconds = 20 }
     }
 }
@@ -288,7 +312,7 @@ function Update-TagBar {
     if ($script:chatTag -like 'c:*' -and -not $used[$script:chatTag.Substring(2)]) { $script:chatTag = '' }
     $chip = { param($Inner, $Key, $Menu)
         $b = Box $Inner $(if ($script:chatTag -eq $Key) { '#3DFFFFFF' } else { '#14FFFFFF' }) 8 '10,5' '0,0,6,4'; $b.Cursor = 'Hand'; $b.Tag = $Key
-        $b.Add_MouseLeftButtonUp({ param($x, $e) if ($x.Tag -eq 'sim') { $script:cleanOn = $script:remOn = $false; Switch-Similar; return }; $script:simOn = $false; if ($x.Tag -eq 'phone') { $script:cleanOn = $false; $script:remOn = -not $script:remOn; $script:chatTag = ''; $ui.Search.Text = ''; if ($script:remOn -and -not $testMode) { $script:live = @(Read-Live); Set-Remote; if (((Get-Date) - $script:srvAt).TotalMinutes -gt 5) { Start-ServerCheck } }; Update-Chats; return }; $script:remOn = $false; if ($x.Tag -eq 'clean') { $script:cleanOn = -not $script:cleanOn; $script:chatTag = ''; $ui.Search.Text = ''; Update-Chats; return }; $script:cleanOn = $false; $script:chatTag = $(if ($script:chatTag -eq $x.Tag) { '' } else { $x.Tag }); $script:chatLimit = 60; Update-Chats }); if ($Menu) { $b.ContextMenu = $Menu }; [void]$p.Children.Add($b) }
+        $b.Add_MouseLeftButtonUp({ param($x, $e) if ($x.Tag -eq 'sim') { $script:cleanOn = $script:remOn = $false; Switch-Similar; return }; $script:simOn = $false; if ($x.Tag -eq 'phone') { $script:cleanOn = $false; $script:remOn = -not $script:remOn; $script:chatTag = ''; $ui.Search.Text = ''; if ($script:remOn -and -not $testMode) { $script:live = @(Read-Live); Set-Remote }; Update-Chats; return }; $script:remOn = $false; if ($x.Tag -eq 'clean') { $script:cleanOn = -not $script:cleanOn; $script:chatTag = ''; $ui.Search.Text = ''; Update-Chats; return }; $script:cleanOn = $false; $script:chatTag = $(if ($script:chatTag -eq $x.Tag) { '' } else { $x.Tag }); $script:chatLimit = 60; Update-Chats }); if ($Menu) { $b.ContextMenu = $Menu }; [void]$p.Children.Add($b) }
     foreach ($k in $tagColors.Keys) { if ($used[$k]) { & $chip (New-Dot $tagColors[$k][0] 11 '0,2') "c:$k" $null } }
     foreach ($f in $script:tags.folders) {
         $nm = Text '' 12.5; $nm.Text = $f.name; $m = New-Menu
@@ -367,7 +391,8 @@ function Get-SendRow {
     $t = New-Object Windows.Controls.TextBox; $t.Text = [string]$script:cfg.backHost; $t.MaxLength = 120; $t.ToolTip = L 'Na przykład root@192.168.0.10'
     $save = { param($x, $e) $v = $x.Text.Trim(); if ($v -ne $script:cfg.backHost) { $script:cfg.backHost = $v; Save-Settings } }; $t.Add_LostFocus($save); $t.Add_KeyDown({ param($x, $e) if ($e.Key -eq 'Return') { [Windows.Input.Keyboard]::ClearFocus(); $v = $x.Text.Trim(); if ($v -ne $script:cfg.backHost) { $script:cfg.backHost = $v; Save-Settings } } })
     $b = Box $t '#14FFFFFF' 8 '11,7' '0,0,14,0'; $b.Width = 220
-    return New-Setting 'Wysyłaj kopię na serwer' 'Przez SSH z kluczem, bez hasła. Na serwerze zostają trzy ostatnie zwykłe i jedna pełna.' (Stack -H @($b, (New-CfgToggle 'backSend')))
+    $c = New-Toggle ([bool]$script:cfg.backSend) { param($c, $e) $script:cfg.backHost = $c.Tag.Text.Trim(); if ($c.IsChecked -and -not (Test-ServerName $script:cfg.backHost)) { $c.IsChecked = $false; Show-Sheet -Title 'Najpierw podaj adres serwera' -Msg 'Na przykład root@192.168.0.10' -Ok 'OK' -NoCancel }; $script:cfg.backSend = [bool]$c.IsChecked; Save-Settings }; $c.Tag = $t
+    return New-Setting 'Wysyłaj kopię na serwer' 'Przez SSH z kluczem, bez hasła. Na serwerze zostają trzy ostatnie zwykłe i jedna pełna.' (Stack -H @($b, $c))
 }
 function Start-Backup {
     param([bool]$Auto, [bool]$Full = $false)
@@ -409,7 +434,7 @@ function Complete-Extra {
         }
         'restore' { Close-Sheet; if ($r.ok) { Restart-App } else { Show-Sheet -Title 'Nie przywróciłem kopii' -Msg $why -Ok 'OK' -NoCancel } }
         'update' {
-            $script:updInfo = $r
+            $script:updInfo = $r; $script:updAt = Get-Date
             if ($r.installed) { Restart-App }
             elseif ($r.newer) { if ($script:cfg.autoUpdate) { Start-Update $true } elseif ($script:updSaid -ne $r.version) { $script:updSaid = $r.version; Add-Toast @{ Title = "Nowa wersja Cambio $($r.version)"; Msg = 'Instalacja trwa kilka sekund.'; Ok = 'Zainstaluj'; Action = { Start-Update $true }; Seconds = 40 } } }
             Update-Settings
@@ -426,7 +451,6 @@ function Step-Hour {
     $script:hourAt = (Get-Date).AddHours(1); $t = (Get-Date).Date; $mon = $t.AddDays(-(([int]$t.DayOfWeek + 6) % 7) - 7)
     if ($script:cfg.weekReport -and $script:stats -and [string]$script:cfg.lastReport -notlike "*$($mon.ToString('yyyy-MM-dd')) - *") { Start-Report $true }
     $last = [datetime]::MinValue; [void][datetime]::TryParse([string]$script:cfg.lastBackup, [ref]$last); if ($script:cfg.weekBackup -and $last -lt (Get-Date).AddDays(-7)) { Start-Backup $true }
-    if ($script:cfg.srvWatch) { Start-ServerCheck }
     if ($UpdateUrl -and $script:updDay -ne $t) { $script:updDay = $t; Start-Update $false }
 }
 
@@ -448,7 +472,7 @@ function Get-BackupSize {
     param([bool]$Full = $false)
     $n = 0.31 * ([FolderSize]::Sum($SharedDir) + [FolderSize]::Sum((Join-Path $DataDir 'avatars')) + (Get-Item -LiteralPath (Join-Path $DataDir 'stats-cache3.json') -ErrorAction SilentlyContinue).Length)
     if ($Full) {
-        if ([FolderSize]::Full -lt 0) { $script:sizeWait = $true; [FolderSize]::Start((Join-Path $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }) 'projects')); return 'Liczę rozmiar...' }
+        if ([FolderSize]::Full -lt 0) { $script:sizeWait = $true; [FolderSize]::Start((Get-ProjectsDir)); return 'Liczę rozmiar...' }
         $n += 0.56 * [FolderSize]::Full
     }
     return $(if ($n -ge 1e9) { 'Około {0:0.0} GB' -f ($n / 1e9) } else { 'Około {0} MB' -f [int][Math]::Max(1, [Math]::Ceiling($n / 1e6)) })
@@ -459,8 +483,8 @@ function Get-SafeRows {
         $b = Btn $(if ($busy -and [bool]$script:backKind -eq $full) { 'Robię kopię...' } else { 'Zrób kopię' }) 'Btn' $full { param($x, $e) Start-Backup $false $x.Tag }; $b.IsEnabled = -not $busy
         $z = Text (Get-BackupSize $full) 12.5 '#9CEBEBF5' 'Normal' '0,0,14,0'; $z.VerticalAlignment = 'Center'; Stack -H @($z, $b)
     })
-    $u = $script:updInfo; $upd = $(if (-not $UpdateUrl) { 'Nie ma jeszcze adresu, z którego Cambio ma pobierać nowe wersje.' } elseif ($u -and -not $u.ok) { Get-ExtraError $u.error } elseif ($u -and $u.newer) { "Jest nowa wersja $($u.version)." } elseif ($u) { 'Masz najnowszą wersję.' } else { 'Cambio sprawdza nowe wersje raz dziennie.' })
-    $chk = Btn $(if ($u -and $u.newer) { 'Zainstaluj' } else { 'Sprawdź' }) 'Btn' $null { Start-Update ([bool]($script:updInfo -and $script:updInfo.newer)) }; $chk.IsEnabled = [bool]$UpdateUrl
+    $u = $script:updInfo; $upBusy = [bool]$script:jobs['update']; $upd = $(if ($upBusy) { 'Sprawdzam...' } elseif (-not $UpdateUrl) { 'Nie ma jeszcze adresu, z którego Cambio ma pobierać nowe wersje.' } elseif ($u -and -not $u.ok) { Get-ExtraError $u.error } elseif ($u -and $u.newer) { "Jest nowa wersja $($u.version)." } elseif ($u) { "Masz najnowszą wersję. Sprawdzono o $($script:updAt.ToString('HH:mm'))." } else { 'Cambio sprawdza nowe wersje raz dziennie.' })
+    $chk = Btn $(if ($u -and $u.newer) { 'Zainstaluj' } else { 'Sprawdź' }) 'Btn' $null { Start-Update ([bool]($script:updInfo -and $script:updInfo.newer)); Update-Settings }; $chk.IsEnabled = [bool]$UpdateUrl -and -not $upBusy
     return @(
         , @((New-Setting 'Zwykła kopia' 'Lista czatów, foldery, notatki i ustawienia, ale bez treści rozmów. Wystarczy na co dzień.' $make[0]), (New-Setting 'Pełna kopia' 'To samo co zwykła, a do tego treść wszystkich rozmów. Weź ją, gdy zmieniasz komputer.' $make[1]), (New-Setting 'Zwykła kopia co tydzień' $(if ($has) { "Ostatnia: $($last.ToString('dd.MM.yyyy HH:mm')). Folder Dokumenty\Cambio\Kopie." } else { 'Zostają trzy ostatnie. Folder Dokumenty\Cambio\Kopie.' }) (New-CfgToggle 'weekBackup')), (Get-SendRow), (New-Setting 'Przywróć z kopii' 'Notatki i schowek otworzą się tylko na tym samym koncie Windows.' (Btn 'Wybierz plik' 'Btn' $null { Request-Restore })))
         , @((New-Setting 'Raport PDF' 'Podsumowanie poprzedniego tygodnia.' (Btn 'Zrób raport' 'Btn' $null { Start-Report $false })), (New-Setting 'Raport co poniedziałek' 'Zapisuje się w folderze Dokumenty\Cambio\Raporty.' (New-CfgToggle 'weekReport')))
@@ -475,5 +499,5 @@ function New-HintCard {
 }
 function Start-Extras {
     $script:hot = New-Object HotKeys; $script:hot.Hit = [Action[int]]{ param($id) try { Show-Palette $(if ($id -eq 1) { 'accounts' } else { 'chats' }) } catch { Write-Log "BŁĄD (skrót): $($_.Exception.Message)" } }; Set-Hotkeys
-    [TurnWatch]::Start((Join-Path $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }) 'projects'))
+    [TurnWatch]::Start((Get-ProjectsDir))
 }

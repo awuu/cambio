@@ -281,7 +281,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; srvWatch = $false; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
@@ -995,7 +995,7 @@ function Test-SignedOut { param($Account) $s = $script:state[$Account.Id]; retur
 function New-AgentTile {
     param($g)
     $five = Get-Window $g.five; $seven = Get-Window $g.seven; $has = Test-Agent $g.id
-    $txt = $(if ($five -and $seven) { "$(Pct $five)  ·  $(Pct $seven)" } elseif ($seven) { "Tydzień $(Pct $seven)" } elseif ($five) { "5 godzin $(Pct $five)" } elseif ($g.tokens) { "$(Fmt $g.tokens) tokenów łącznie" } elseif (-not $has) { 'Niezainstalowany' } else { 'Jeszcze bez zużycia' })
+    $txt = $(if ($five -and $seven) { "5 godzin $(Pct $five)  ·  Tydzień $(Pct $seven)" } elseif ($seven) { "Tydzień $(Pct $seven)" } elseif ($five) { "5 godzin $(Pct $five)" } elseif ($g.tokens) { "$(Fmt $g.tokens) tokenów łącznie" } elseif (-not $has) { 'Niezainstalowany' } else { 'Jeszcze bez zużycia' })
     $n = Stack @((Text $g.name 13.5 '#F5F5F7' 'SemiBold'), (Text $txt 12 '#9CEBEBF5' 'Normal' '0,1,8,0')) -Margin '12,0,0,0'; $n.VerticalAlignment = 'Center'
     $b = Btn $(if ($has) { 'Otwórz' } else { 'Zainstaluj' }) 'Btn' $g.id { param($b, $e) Open-Agent $b.Tag $false }; $b.VerticalAlignment = 'Center'
     return New-Card (Columns @((New-AgentIcon $g 32), $n, $b) @('Auto', '*', 'Auto')) '14,11'
@@ -1022,7 +1022,7 @@ function New-AccountFocus {
         if ($o.Id -eq $a.Id) { continue }
         $q = Get-Pair $o.Id; $v = Get-Usage $o.Id; $r = Ring 44 3.5 $(if ($null -ne $v) { $v } else { 0 }) $null $(if ($v -ge 85) { '#FF5A4F' } else { Get-AccountColor $o }); $av = New-AvatarButton $o 32; $av.HorizontalAlignment = 'Center'; [void]$r.Children.Add($av)
         $m = $script:state[$o.Id]; $ml = $(if ($m -and $m.email) { Text $m.email 12 '#9CEBEBF5' 'Normal' '0,1,8,0' }); if ($ml) { $ml.ToolTip = $m.email }
-        $n = Stack @((New-NameLabel $o 13.5), $ml, (Text $(if (Test-SignedOut $o) { 'Niezalogowane' } else { "$(Pct $q.Five)  ·  $(Pct $q.Seven)" }) 12 '#9CEBEBF5' 'Normal' '0,1,6,0')) -Margin '11,0,0,0'; $n.VerticalAlignment = 'Center'
+        $n = Stack @((New-NameLabel $o 13.5), $ml, (Text $(if (Test-SignedOut $o) { 'Niezalogowane' } else { "5 godzin $(Pct $q.Five)  ·  Tydzień $(Pct $q.Seven)" }) 12 '#9CEBEBF5' 'Normal' '0,1,6,0')) -Margin '11,0,0,0'; $n.VerticalAlignment = 'Center'
         New-Card (Columns @($r, $n, (New-AccountButton $o $false), (New-RemoveButton $o)) @('Auto', '*', 'Auto', 'Auto')) '13,10,8,10'
     })
     $rows += @(foreach ($g in @(Get-Agents)) { New-AgentTile $g })
@@ -1328,7 +1328,7 @@ function Set-Edit {
 }
 function Open-Chat {
     param([string]$Id)
-    if ($Id -notmatch '^local_[0-9a-f-]+$') { return }
+    if ($Id -notmatch '^local_[0-9a-f-]+$' -or -not (Test-ClaudeApp)) { return }
     $a = Get-ActiveAccount; $link = '-- "claude://claude.ai/epitaxy/' + $Id + '"'
     if ($a.Data -ne '') { $link = '--user-data-dir="' + $a.Data + '" ' + $link }
     Start-Process -FilePath (Join-Path (Get-ClaudePackage).InstallLocation 'app\Claude.exe') -ArgumentList $link
@@ -1499,10 +1499,10 @@ function Update-Settings {
                 (New-Setting 'Gdy kończy się limit' '«Przełącz sam» czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie.' (& $seg $a)),
                 (New-Setting 'Próg' 'Limit 5 godzin albo tygodniowy.' (& $seg $b)),
                 (New-Setting 'Gdy limit się odnowi' 'Dla kont, które miały zużyte co najmniej 80%.' (New-CfgToggle 'noteReset')),
-                (New-Setting 'Gdy Claude skończy albo czeka' 'Tylko gdy patrzysz na inny program, a odpowiedź trwała ponad 30 sekund.' (New-CfgToggle 'noteDone')),
+                (New-Setting 'Gdy Claude skończy albo czeka' 'Gdy nie masz tego czatu przed oczami, a odpowiedź trwała ponad 10 sekund.' (New-CfgToggle 'noteDone')),
                 (Get-PhoneRow)))
         }
-        'web' { if (-not $testMode -and ((Get-Date) - $script:srvAt).TotalMinutes -gt 5) { Start-ServerCheck }; , (New-Group (Get-PanelRows)); , (Section 'Serwer'); , (New-Group (Get-ServerRows)) }
+        'web' { , (New-Group (Get-PanelRows)) }
         'safe' { foreach ($g in @(Get-SafeRows)) { , (New-Group $g) } }
         default {
             , (New-Group @(
@@ -1549,7 +1549,7 @@ function Get-PanelRows {
         $ws = Read-Json (Join-Path $DataDir 'web-status.json')
         if ($script:cfg.webUrl) { $l = New-LinkRow $script:cfg.webUrl; $l.Margin = '16,10,16,10'; $rows += $l }
         $rows += New-Setting 'Adres serwera' ($script:cfg.webUrl + $(if ($ws -and $ws.ok) { "`nDane wysłane $(Ago $ws.at)." } elseif ($ws) { "`n$($ws.message)" })) (Btn 'Zmień' 'Btn' $null { Show-Sheet -Title 'Adres serwera' -Msg 'Pełny adres panelu, zaczyna się od https://' -Ok 'Połącz' -InputText $script:cfg.webUrl -Action { param($a, $v) Set-WebUrl $v } })
-        $rows += New-Setting 'Klucz' $(if (Test-Path -LiteralPath $KeyPath) { 'Zapisany. Serwer przyjmuje dane tylko z tym kluczem.' } else { 'Niepotrzebny, gdy serwer rozpoznaje Cię przez Tailscale.' }) (Btn 'Zmień' 'Btn' $null { Show-Sheet -Title 'Klucz' -Msg 'Ten sam, który jest w CAMBIO_KEY na serwerze. Puste pole usuwa klucz.' -Ok 'Zapisz' -InputText '' -Action { param($a, $v) if ($v.Trim()) { [IO.File]::WriteAllText($KeyPath, $v.Trim(), $Utf8) } else { Remove-Item -LiteralPath $KeyPath -ErrorAction SilentlyContinue }; Connect-Server } })
+        $rows += New-Setting 'Klucz' $(if (Test-Path -LiteralPath $KeyPath) { 'Zapisany. Serwer przyjmuje dane tylko z tym kluczem.' } elseif (Test-Tailnet) { 'Niepotrzebny, gdy serwer rozpoznaje Cię przez Tailscale.' } else { 'Nie ma klucza. Wpisz ten, który jest w CAMBIO_KEY na serwerze.' }) (Btn 'Zmień' 'Btn' $null { Show-Sheet -Title 'Klucz' -Msg 'Ten sam, który jest w CAMBIO_KEY na serwerze. Puste pole usuwa klucz.' -Ok 'Zapisz' -InputText '' -Action { param($a, $v) if ($v.Trim()) { [IO.File]::WriteAllText($KeyPath, $v.Trim(), $Utf8) } else { Remove-Item -LiteralPath $KeyPath -ErrorAction SilentlyContinue }; Connect-Server } })
     }
     return $rows
 }
@@ -1576,7 +1576,7 @@ function Stop-WebServer { if ($script:webProc -and -not $script:webProc.HasExite
 function Set-WebMode {
     param([string]$Mode)
     if ($testMode) { return }
-    if ($Mode -eq 'server' -and -not $script:cfg.webUrl) { Update-Settings; Show-Sheet -Title 'Adres serwera' -Msg 'Pełny adres panelu, zaczyna się od https://' -Ok 'Połącz' -InputText '' -Action { param($a, $v) $script:cfg.webMode = 'server'; Set-WebUrl $v }; return }
+    if ($Mode -eq 'server' -and -not $script:cfg.webUrl) { Update-Settings; Show-Sheet -Title 'Adres serwera' -Msg 'Panel działa wtedy na Twoim własnym serwerze. Nie masz serwera? Wybierz «W tej sieci». Instrukcja: github.com/awuu/cambio. Adres zaczyna się od https://' -Ok 'Połącz' -InputText '' -Action { param($a, $v) $script:cfg.webMode = 'server'; Set-WebUrl $v }; return }
     Stop-WebServer; Remove-Item -LiteralPath $LanPath -ErrorAction SilentlyContinue
     $script:cfg.webMode = $Mode; Save-Settings
     if ($Mode -eq 'server') { Connect-Server; return }
@@ -1594,14 +1594,14 @@ function Connect-Server {
     if ($testMode) { return }
     Stop-WebServer; Update-Settings
     Show-Sheet -Title 'Łączę się z serwerem...' -Msg $script:cfg.webUrl -Busy -Seconds 20 -OnCancel { $j = $script:jobs['web-on']; if ($j) { $script:jobs.Remove('web-on'); try { $j.Proc.Kill() } catch { } }; $script:cfg.webMode = 'off'; Save-Settings; Update-Settings }
-    Start-Job2 'web-on' (Get-Command node).Source @(('"' + (Join-Path $Here 'server.js') + '"'), 'check')
+    Start-Job2 'web-on' (Get-Node) @(('"' + (Join-Path $Here 'server.js') + '"'), 'check')
 }
 function Complete-WebPanel {
     param([string]$Json)
     $r = $null; try { $r = $Json | ConvertFrom-Json } catch { }
     if ($r -and $r.ok) {
         Start-WebServer; $copied = Copy-Text $r.url
-        Show-Sheet -Title 'Panel działa' -Msg "$($r.url)`n`n$(if ($copied) { 'Adres jest skopiowany. Na iPhonie:' } else { 'Na iPhonie:' })`n1. Otwórz go w Safari.`n2. Udostępnij, potem «Do ekranu początkowego».`n3. Otwórz ikonę i kliknij «Włącz powiadomienia»." -Ok 'Gotowe' -NoCancel
+        Show-Sheet -Title 'Panel działa' -Msg "$($r.url)`n`n$(if ($copied) { 'Adres jest skopiowany. Na telefonie:' } else { 'Na telefonie:' })`n1. Otwórz go w przeglądarce (iPhone: w Safari).`n2. Dodaj stronę do ekranu głównego. iPhone: Udostępnij, potem «Do ekranu początkowego».`n3. Otwórz ikonę, wejdź w Ustawienia i dotknij «Włącz»." -Ok 'Gotowe' -NoCancel
     } else { $script:cfg.webMode = 'off'; Save-Settings; Show-Sheet -Title 'Nie udało się połączyć' -Msg $(if ($r) { $r.message } else { 'Brak odpowiedzi serwera.' }) -Ok 'OK' -NoCancel }
     Update-Settings
 }
@@ -1831,6 +1831,7 @@ function New-IsleHome {
         $r = Columns @((Columns @((New-Avatar $a 24), $name) @('Auto', '*')), (& $cell $p.Five), (& $cell $p.Seven), $b) $w; $r.Margin = '0,9,0,0'
         [void]$all.Children.Add($r)
     }
+    if (-not $script:stats) { return $all }
     [void]$all.Children.Add((Line '0,13,0,11'))
     [void]$all.Children.Add((Row (Text "Dziś $(Fmt $script:stats.today.tokens) tokenów" 12.5 '#C7EBEBF5') (Text (Usd $script:stats.today.cost) 12.5 '#C7EBEBF5')))
     return $all
@@ -1876,7 +1877,8 @@ function Build-IsleBody {
 }
 function New-IsleBody {
     Start-IsleData
-    if ($script:isleTab -in 'home', 'sessions', 'summary' -and (-not $script:stats -or -not $script:stats.sessions)) { return Text 'Liczę statystyki, to potrwa do minuty...' 13 '#9CEBEBF5' }
+    if ($script:isleTab -eq 'sessions' -and $script:stats -and -not $script:stats.sessions) { return Text 'Nie masz jeszcze żadnych czatów.' 13 '#9CEBEBF5' }
+    if ($script:isleTab -in 'sessions', 'summary' -and -not $script:stats) { return Text 'Liczę statystyki, to potrwa do minuty...' 13 '#9CEBEBF5' }
     switch ($script:isleTab) { 'sessions' { New-IsleSessions } 'summary' { New-IsleSummary } 'notes' { New-IsleNotes } 'clip' { New-IsleClip } 'system' { New-IsleSystem } 'battery' { New-IsleBattery } 'quick' { New-IsleQuick } default { New-IsleHome } }
 }
 function Set-IsleSize {
@@ -2029,7 +2031,7 @@ $ui.Isle.Add_MouseEnter({ Open-Island }); $ui.Isle.Add_MouseLeave({ if (-not (Te
 function New-Tile { param($Child, [string]$Pad = '14', [string]$Margin = '0,8,0,0') $b = Box $Child '#17FFFFFF' 14 $Pad $Margin; $b.BorderBrush = Ink '#14FFFFFF'; $b.BorderThickness = 1; return $b }
 function New-PopRow {
     param($Icon, [string]$Name, $Five, $Seven, $Button, [string]$Margin)
-    $t = Stack @((Text $Name 13 '#F5F5F7' 'SemiBold'), (Text "$(Pct $Five)  ·  tydzień $(Pct $Seven)" 11.5 '#B3EBEBF5' 'Normal' '0,1,0,0')) -Margin '10,0,8,0'; $t.VerticalAlignment = 'Center'
+    $t = Stack @((Text $Name 13 '#F5F5F7' 'SemiBold'), (Text "5 godzin $(Pct $Five)  ·  Tydzień $(Pct $Seven)" 11.5 '#B3EBEBF5' 'Normal' '0,1,0,0')) -Margin '10,0,8,0'; $t.VerticalAlignment = 'Center'
     if ($Button) { $Button.Padding = '12,5'; $Button.VerticalAlignment = 'Center' }
     $r = Columns @($Icon, $t, $Button) @('Auto', '*', 'Auto'); $r.Margin = $Margin
     return $r
@@ -2095,7 +2097,7 @@ function Start-Job2 {
     $p = Start-Process -FilePath $Exe -ArgumentList $ArgList -WindowStyle Hidden -PassThru -RedirectStandardOutput $out
     $null = $p.Handle   # bez tego ExitCode bywa pusty
     # Praca w tle ustepuje oknu. Przelaczanie kont zostaje bez zmian, bo Claude odziedziczylby nizszy priorytet.
-    if ($Key -match '^(stats|chats|links|limits|backup|report|similar|timeline|compare|server|summary|update)') { try { $p.PriorityClass = 'BelowNormal' } catch { } }
+    if ($Key -match '^(stats|chats|links|limits|backup|report|similar|timeline|compare|summary|update)') { try { $p.PriorityClass = 'BelowNormal' } catch { } }
     $script:jobs[$Key] = @{ Proc = $p; Out = $out; Started = Get-Date }
 }
 function Complete-Limits {
@@ -2142,7 +2144,7 @@ function Invoke-Jobs {
             if ($txt -ne $script:chatsRaw) { $script:chats = @($txt | ConvertFrom-Json | ForEach-Object { $_ }); $script:chatsRaw = $txt; if (Update-AutoFolders) { Save-Tags }; if (-not $testMode) { [IO.File]::WriteAllText($ChatsCache, $txt, $Utf8) }; if ($testMode -or $ui.NavChats.IsChecked) { Update-Chats } else { Get-ChatList }; $script:warmAt = 0; $script:warmTimer.Start() }
         } catch { Write-Log "Lista czatów: $($_.Exception.Message)" } }
         elseif ($key -in 'text', 'similar', 'preview', 'summary', 'export', 'report', 'backup', 'restore', 'update') { Complete-Extra $key $txt }
-        elseif ($key -in 'phone', 'server', 'compare', 'timeline') { Complete-New $key $txt }
+        elseif ($key -in 'phone', 'compare', 'timeline') { Complete-New $key $txt }
         elseif ($key -in 'quick', 'battery') { Complete-Quick $key $txt; if ($script:isleTab -in 'quick', 'battery' -and -not (Test-IsleHold)) { Update-IsleBody } }
         elseif ($key -eq 'links') { if ($txt -match 'Zarejestrowany:\s*True') { $script:routerActive = $txt -match 'Router aktywny:\s*True' } else { [void](Install-Links) } }
         elseif ($key -eq 'close') { $script:openIds = @(Get-OpenIds); $changed = $true }
@@ -2224,7 +2226,7 @@ function Test-OpenTurn {
 function Test-Busy {
     # Czy Claude pracuje: zapis w ostatnich $Seconds sekundach albo niedokonczona odpowiedz z ostatniej godziny.
     param([int]$Seconds = 15)
-    $now = Get-Date; $root = New-Object IO.DirectoryInfo((Join-Path $env:USERPROFILE '.claude\projects')); $open = @()
+    $now = Get-Date; $root = New-Object IO.DirectoryInfo((Get-ProjectsDir)); $open = @()
     try { foreach ($f in $root.EnumerateFiles('*.jsonl', 'AllDirectories')) { if ($f.LastWriteTime -gt $now.AddSeconds(-$Seconds)) { return $true }; if ($f.LastWriteTime -gt $now.AddHours(-1)) { $open += $f.FullName } } } catch { }
     foreach ($p in $open) { if (Test-OpenTurn $p) { return $true } }
     return $false
@@ -2245,10 +2247,16 @@ function Install-Links {
     $script:routerActive = $out -match 'Router aktywny:\s*True'
     return $out -match 'Zarejestrowany:\s*True'
 }
+# Bez aplikacji Claude nie ma czego otworzyc ani do czego sie zalogowac.
+function Test-ClaudeApp {
+    if ($testMode) { return $true }
+    try { [void](Get-ClaudePackage); return $true } catch { Show-Window; Show-Sheet -Title 'Najpierw zainstaluj Claude' -Msg $_.Exception.Message -Ok 'Pobierz Claude' -Action { Start-Process 'https://claude.ai/download' }; return $false }
+}
 function Request-Router {
     param($Account)
     if (-not (Install-Links)) { Show-Sheet -Title 'Windows nie przyjął ustawienia' -Msg 'Zamknij Cambio i otwórz je skrótem z pulpitu, a potem spróbuj ponownie.' -Ok 'OK' -NoCancel; return }
-    Show-Sheet -Title 'Jedno ustawienie Windows' -Msg "Bez niego logowanie wróci do starego konta. Robisz to tylko raz.`n`n1. Kliknij «Otwórz ustawienia».`n2. Przy CLAUDE wybierz «Cambio».`n3. Wróć tutaj. Okno logowania otworzy się samo." -Ok 'Otwórz ustawienia' -Arg $Account -Action {
+    $old = [Environment]::OSVersion.Version.Build -lt 22000 # Windows 10 nie otwiera od razu strony Cambio
+    Show-Sheet -Title 'Jedno ustawienie Windows' -Msg "Bez niego logowanie wróci do starego konta. Robisz to tylko raz.`n`n1. Kliknij «Otwórz ustawienia».`n2. $(if ($old) { L 'Na dole kliknij «Wybierz domyślne aplikacje według protokołu», znajdź CLAUDE i wybierz «Cambio».' } else { L 'Przy CLAUDE wybierz «Cambio».' })`n3. Wróć tutaj. Okno logowania otworzy się samo." -Ok 'Otwórz ustawienia' -Arg $Account -Action {
         param($a) $script:routerWait = @{ Account = $a }
         Start-Process 'ms-settings:defaultapps?registeredAppUser=Cambio'
         Show-Sheet -Title 'Czekam na ustawienie Windows' -Msg 'Przy CLAUDE wybierz «Cambio».' -Busy -Seconds 300 -OnCancel { $script:routerWait = $null }
@@ -2256,7 +2264,7 @@ function Request-Router {
 }
 function Start-Switch {
     param($Account, [bool]$ForSignIn, [bool]$ForceRestart = $false)
-    if ($script:jobs['switch']) { return }
+    if ($script:jobs['switch'] -or -not (Test-ClaudeApp)) { return }
     Show-Window
     if ($ForSignIn) {
         if (-not (Test-Router)) { Request-Router $Account; return }
@@ -2281,7 +2289,7 @@ function Open-MailLink {
     param([string]$Text)
     $url = Get-MailLink $Text; if (-not $url) { return $false }
     if ($testMode) { $script:mailOpened = $url; return $true }
-    $b = @(@("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", '--incognito'), @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", '--inprivate'), @("$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", '--inprivate')) | Where-Object { Test-Path -LiteralPath $_[0] } | Select-Object -First 1
+    $b = @(@("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", '--incognito'), @("$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe", '--incognito'), @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", '--inprivate'), @("$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", '--inprivate')) | Where-Object { Test-Path -LiteralPath $_[0] } | Select-Object -First 1
     if (-not $b) { return $false }
     # Wlasny katalog okna: nie widzi zalogowanej przegladarki i nic w niej nie zmienia. Stare katalogi usuwam.
     Get-ChildItem -LiteralPath $DataDir -Directory -Filter 'okno-linku-*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -2294,7 +2302,7 @@ function Show-MailSheet {
     $old = $(if ($script:awaiting) { $script:awaiting.Old })
     $msg = $(if ($old) { "W drugim oknie Claude kliknij swoją nazwę na dole i wybierz «Wyloguj». Potem:`n`n" } else { '' }) + "1. Wpisz e-mail w nowym oknie Claude.`n2. W mailu kliknij «Sign in» prawym przyciskiem i skopiuj adres linku.`n3. Otworzę go w osobnym oknie. Przepisz stamtąd kod do okna Claude."
     if ($Note) { $msg = $Note }
-    Show-Sheet -Title 'Dokończ logowanie w Claude' -Msg $msg -Ok 'Otwórz link' -InputText '' -Action { param($a, $v) if (Open-MailLink $v) { Show-CodeSheet } else { Show-MailSheet 'To nie jest link logowania Claude. W mailu kliknij «Sign in» prawym przyciskiem, skopiuj adres linku i wklej go tutaj.' } }
+    Show-Sheet -Title 'Dokończ logowanie w Claude' -Msg $msg -Ok 'Otwórz link' -InputText '' -Action { param($a, $v) if (Open-MailLink $v) { Show-CodeSheet } elseif (Get-MailLink $v) { Show-MailSheet 'Nie znalazłem Chrome ani Edge. Otwórz ten link sam w prywatnym oknie przeglądarki i przepisz kod do okna Claude.' } else { Show-MailSheet 'To nie jest link logowania Claude. W mailu kliknij «Sign in» prawym przyciskiem, skopiuj adres linku i wklej go tutaj.' } }
 }
 function Show-CodeSheet { Show-Sheet -Title 'Przepisz kod' -Msg 'Link otworzył się w osobnym oknie. Wpisz kod z tej strony w oknie Claude i kliknij «Verify email address».' -Ok 'Rozumiem' -NoCancel }
 $script:mailSeq = 0
@@ -2362,7 +2370,7 @@ function Add-ClaudeAccount {
 }
 function Start-NewAccount {
     param($Account)
-    if ($script:jobs['switch']) { return }
+    if ($script:jobs['switch'] -or -not (Test-ClaudeApp)) { return }
     if (-not $Account) {
         $Account = New-AccountEntry 'konto'; $Account.Label = 'Nowe konto'; $Account.Auto = $true
         New-Item -ItemType Directory -Force -Path $Account.Data | Out-Null
@@ -2480,7 +2488,7 @@ function Get-PageKey {
         $k = foreach ($a in $script:Accounts) { $s = $script:state[$a.Id]; $q = Get-Pair $a.Id; $f = New-Object IO.FileInfo((Get-PhotoPath $a.Id)); "$($a.Id)|$($a.Label)|$($s.email)|$(Format-Plan $s)|$(Get-Note $s)|$($q.Five.Percent)|$($q.Five.Left)|$($q.Seven.Percent)|$($q.Seven.Left)|$(if ($f.Exists) { $f.LastWriteTimeUtc.Ticks })" }
         return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
     }
-    if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(& $hash $script:srv)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
+    if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
     if ($P -eq 'Chats') { Get-ChatList }
     $k = "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:chatKey)"
     if ($P -ne 'Chats') { $k += "|$([Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($script:stats))|$(@($script:cfg.agents) -join ',')|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')" }

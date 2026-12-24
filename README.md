@@ -13,7 +13,7 @@ When one account runs out of its limit, switch to another and keep working in th
 
 You always see how much of the 5-hour and weekly limit each account has left. Cambio warns you before a limit ends and can switch for you, once Claude has finished writing. It also tells you when Claude is done, so you don't have to watch the window.
 
-<a href="#install">Install</a> · <a href="#accounts">Accounts</a> · <a href="#summary">Summary</a> · <a href="#limits">Limits and notifications</a> · <a href="#phone">Phone panel</a> · <a href="#island">Dynamic island</a> · <a href="#find">Find and switch</a> · <a href="#chats">Chats</a> · <a href="#themes">Your language, your colors</a> · <a href="#safe">Backup and server</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#contribute">Contribute</a> · <a href="LICENSE">MIT</a>
+<a href="#install">Install</a> · <a href="#accounts">Accounts</a> · <a href="#summary">Summary</a> · <a href="#limits">Limits and notifications</a> · <a href="#phone">Phone panel</a> · <a href="#island">Dynamic island</a> · <a href="#find">Find and switch</a> · <a href="#chats">Chats</a> · <a href="#themes">Your language, your colors</a> · <a href="#safe">Backup and reports</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#contribute">Contribute</a> · <a href="LICENSE">MIT</a>
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/accounts-light.png"><img src="docs/img/accounts-dark.png" alt="Accounts"></picture><br><b>Accounts</b><br><sub>See every account with its 5-hour and weekly limit. Switch with one click, and your chats come with you.<br><a href="docs/img/accounts-dark.png">Full size</a></sub><a id="accounts"></a></td>
@@ -52,7 +52,7 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 The same accounts, limits, charts, ranking and chat list on your phone. Add it to the home screen and it opens like an app. It is view only, so nobody can switch or change anything from it.
 
 - **On your home Wi-Fi:** Settings → Panel and phone → This network, then scan the QR code. No server needed.
-- **From anywhere:** run it on your own server with Docker. See [app/docker/README.md](app/docker/README.md) (in Polish).
+- **From anywhere:** run it on your own server with Docker. See [app/docker/README.md](app/docker/README.md).
 - **Notifications on your phone:** your server sends one when a limit runs low, and when Claude finishes or waits and nobody has been at the computer for a minute. They need the server version with HTTPS.
 - **Chats on your phone:** Cambio lists chats with Remote Control turned on, so you can open them in the Claude app.
 
@@ -110,11 +110,10 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors. G
 
 <a id="safe"></a>
 
-### Backup, reports and server
+### Backup and reports
 
 <table><tr>
-<td width="50%" align="center" valign="top"><img src="docs/img/backup.png" alt="Backup and reports"><br><b>Backup and reports</b><br><sub>Back up by hand or every week, with or without the conversations, and restore from a file. Get a PDF usage report every Monday.<br><a href="docs/img/backup.png">Full size</a></sub></td>
-<td width="50%" align="center" valign="top"><img src="docs/img/server.png" alt="Your server at a glance"><br><b>Your server at a glance</b><br><sub>Disk, memory and running apps of your own server. Cambio warns you when space is low or an app has a problem.<br><a href="docs/img/server.png">Full size</a></sub></td>
+<td align="center" valign="top"><img src="docs/img/backup.png" alt="Backup and reports"><br><b>Backup and reports</b><br><sub>Back up by hand or every week, with or without the conversations, and restore from a file. Get a PDF usage report every Monday.<br><a href="docs/img/backup.png">Full size</a></sub></td>
 </tr></table>
 
 ### More

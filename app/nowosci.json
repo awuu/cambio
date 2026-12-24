@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.1.10",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Koniec fałszywych powiadomień|Stary czat, w którym nic się nie działo, nie zgłasza już, że Claude skończył.",
+    "No more false notifications|An old chat where nothing happened no longer says that Claude has finished.",
+    "Больше никаких ложных уведомлений|Старый чат, в котором ничего не происходило, больше не сообщает, что Claude закончил.",
+    "不再有误报通知|没有任何动静的旧对话不会再提示 Claude 已完成。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.9",
   "date": "2026-12-24",
   "items": [

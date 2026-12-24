@@ -66,7 +66,7 @@ function Watch-Resets {
 # Osobny watek czyta koncowki rozmow, wiec okno nie zwalnia.
 Add-Code @'
 using System; using System.Collections.Generic; using System.IO; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Runtime.InteropServices;
-public class TurnEvent { public string Id; public bool Waiting, Elsewhere; public double Seconds; public DateTime Asked; }
+public class TurnEvent { public string Id; public bool Waiting, Elsewhere; public double Seconds; public DateTime Asked, End; }
 public static class TurnWatch {
     static FileSystemWatcher w; static Timer t; static readonly object gate = new object();
     static readonly Dictionary<string, DateTime> dirty = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -91,7 +91,7 @@ public static class TurnWatch {
         try {
             List<string> now = new List<string>();
             lock (gate) { foreach (KeyValuePair<string, DateTime> k in dirty) if ((DateTime.UtcNow - k.Value).TotalSeconds >= 3) now.Add(k.Key); foreach (string f in now) dirty.Remove(f); }
-            foreach (string f in now) { try { string mark; TurnEvent e = Look(f, out mark); if (e == null) continue; string old; if (seen.TryGetValue(f, out old) && old == mark) continue; seen[f] = mark; e.Elsewhere = Elsewhere(f, e.Asked); lock (gate) ready.Enqueue(e); } catch (IOException) { lock (gate) if (!dirty.ContainsKey(f)) dirty[f] = DateTime.UtcNow; } }
+            foreach (string f in now) { try { string mark; TurnEvent e = Look(f, out mark); if (e == null) continue; string old; if (seen.TryGetValue(f, out old) && old == mark) continue; seen[f] = mark; if (Old(e.End)) continue; e.Elsewhere = Elsewhere(f, e.Asked); lock (gate) ready.Enqueue(e); } catch (IOException) { lock (gate) if (!dirty.ContainsKey(f)) dirty[f] = DateTime.UtcNow; } }
         } catch (Exception) { } finally { busy = 0; }
     }
     // Wiadomosc od czlowieka, a nie wynik narzedzia ani zadania w tle.
@@ -107,6 +107,8 @@ public static class TurnWatch {
         foreach (string f in o) { try { string[] L = Tail(f); for (int i = L.Length - 1; i >= 0; i--) if (Human(L[i])) { if (When(L[i]) > asked) return true; break; } } catch (Exception) { } }
         return false;
     }
+    // Claude dopisuje do starych czatow wpisy techniczne, np. po zmianie modelu. Koniec sprzed dni to nie nowina.
+    static bool Old(DateTime end) { return (DateTime.UtcNow - end).TotalSeconds > 120; }
     static DateTime When(string l) { Match m = time.Match(l); DateTime d; return m.Success && DateTime.TryParse(m.Groups[1].Value, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out d) ? d : DateTime.MinValue; }
     public static TurnEvent Look(string file, out string mark) {
         mark = "";
@@ -120,7 +122,7 @@ public static class TurnWatch {
                 if (u) return null;
                 bool done = l.Contains("\"stop_reason\":\"end_turn\"") || l.Contains("\"stop_reason\":\"stop_sequence\""), ask = l.Contains("\"type\":\"tool_use\"") && (l.Contains("\"name\":\"AskUserQuestion\"") || l.Contains("\"name\":\"ExitPlanMode\""));
                 if (!done && !ask) return null;
-                e = new TurnEvent(); e.Id = Path.GetFileNameWithoutExtension(file); e.Waiting = ask; e.Seconds = 1e6; end = When(l); mark = end.Ticks + (ask ? "?" : ".");
+                e = new TurnEvent(); e.Id = Path.GetFileNameWithoutExtension(file); e.Waiting = ask; e.Seconds = 1e6; e.End = end = When(l); mark = end.Ticks + (ask ? "?" : ".");
             } else if (u && Human(l)) { DateTime st = When(l); if (st > DateTime.MinValue) { e.Seconds = (end - st).TotalSeconds; e.Asked = st; } break; }
         }
         return e;

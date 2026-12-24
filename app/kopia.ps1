@@ -3,7 +3,7 @@ param([string]$Make = '', [string]$Restore = '', [switch]$Full, [int]$Keep = 0, 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 # Bez kluczy, kodow i plikow, ktore odtworza sie same.
-$own = 'accounts.json', 'data\settings.json', 'data\etykiety.json', 'data\przypomnienia.json', 'data\streszczenia.json', 'data\notes.json', 'data\clipboard.bin', 'data\pending-edits.json', 'data\stats-cache3.json', 'data\historia-limitow.json'
+$own = 'accounts.json', 'data\settings.json', 'data\etykiety.json', 'data\czaty-dodatki.json', 'data\przypomnienia.json', 'data\streszczenia.json', 'data\notes.json', 'data\clipboard.bin', 'data\pending-edits.json', 'data\stats-cache3.json', 'data\historia-limitow.json'
 function Invoke-Tool { param([string]$Exe, [string[]]$A) $p = Join-Path $env:SystemRoot "System32\OpenSSH\$Exe.exe"; if (-not (Test-Path -LiteralPath $p)) { $p = $Exe }; $ErrorActionPreference = 'Continue'; $o = & $p @A 2>$null; return @{ Code = $LASTEXITCODE; Out = ($o -join "`n").Trim() } }
 function Get-CopyFolder {
     # Czytelna nazwa z imienia: «Komputer-Jan». Bez polskich znakow i odstepow.

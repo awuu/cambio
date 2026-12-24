@@ -1,5 +1,47 @@
 [
  {
+  "version": "1.2.0",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Zakładka RTK|Ile tokenów oszczędza RTK, dzień po dniu i dla każdego polecenia. Kto go nie ma, zainstaluje go jednym kliknięciem.",
+    "RTK tab|See how many tokens RTK saves, day by day and for each command. If you do not have it, install it with one click.",
+    "Вкладка RTK|Сколько токенов экономит RTK, по дням и по командам. Если его нет, установите одним нажатием.",
+    "RTK 标签页|查看 RTK 每天以及每条命令节省的 token。没有安装？一键即可安装。"
+   ],
+   [
+    "Rezerwa i skoki limitu|Odłóż część limitu na pilne sprawy. Gdy limit nagle skoczy, zobaczysz, który czat go zużył.",
+    "Reserve and limit jumps|Set part of the limit aside for urgent work. When the limit jumps, you see which chat used it.",
+    "Резерв и скачки лимита|Отложите часть лимита на срочные дела. Если лимит резко вырос, вы увидите, какой чат его потратил.",
+    "预留额度与突增|为紧急事务预留部分额度。额度突然上升时，可查看是哪个对话用掉的。"
+   ],
+   [
+    "Cofnij, notatki i filtry|10 sekund na cofnięcie archiwizacji lub zmiany nazwy, notatka przy czacie i zapisane filtry.",
+    "Undo, notes and filters|10 seconds to undo archiving or renaming, a note on each chat, and saved filters.",
+    "Отмена, заметки и фильтры|10 секунд на отмену архивации или переименования, заметка к чату и сохранённые фильтры.",
+    "撤销、备注和筛选|10 秒内可撤销归档或重命名，可为对话添加备注，并保存筛选。"
+   ],
+   [
+    "Które to konto?|Pasek w kolorze konta na oknie Claude i pytanie, które okno zamknąć, gdy działają dwa.",
+    "Which account is this?|A strip in the account color on the Claude window, and a question which window to close when two are open.",
+    "Какой это аккаунт?|Полоса цвета аккаунта на окне Claude и вопрос, какое окно закрыть, если открыты два.",
+    "这是哪个账户？|Claude 窗口上会显示账户颜色条；同时打开两个窗口时会询问关闭哪个。"
+   ],
+   [
+    "Lepsze powiadomienia|Osobny dźwięk dla «skończył» i «czeka», a kilka czatów naraz trafia do jednego powiadomienia.",
+    "Better notifications|Separate sounds for finished and waiting, and several chats at once share one notification.",
+    "Лучшие уведомления|Отдельные звуки для «закончил» и «ждёт», а несколько чатов сразу попадают в одно уведомление.",
+    "更好的通知|完成和等待使用不同的声音，多个对话同时完成时合并为一条通知。"
+   ],
+   [
+    "Większy tekst i szybszy Enter|Trzy wielkości tekstu, a nowa nazwa zapisuje się od razu. Błąd zgłosisz z ustawień.",
+    "Larger text, faster Enter|Three text sizes, and a new name is saved right away. You can report a problem from Settings.",
+    "Крупный текст и быстрый Enter|Три размера текста, а новое название сохраняется сразу. Об ошибке можно сообщить из настроек.",
+    "更大的文字，更快的回车|三种文字大小，新名称立即保存。可在设置中报告问题。"
+   ]
+  ]
+ },
+ {
   "version": "1.1.10",
   "date": "2026-12-24",
   "items": [

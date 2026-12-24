@@ -77,7 +77,7 @@ function Update-ChatView {
     if (-not $c.disk) { $o = Btn 'Otwórz w Claude' 'Primary' $c.id { param($b, $e) Open-Chat $b.Tag }; $o.Margin = '8,0,0,0'; [void]$act.Children.Add($o) }
     $act.HorizontalAlignment = 'Right'; $back.HorizontalAlignment = 'Left'; $t = Text '' 20 '#F5F5F7' 'SemiBold' '0,14,0,0'; $t.Text = $c.title
     $day = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$c.last).LocalDateTime.ToString('dd.MM.yyyy HH:mm')
-    $ui.ViewHead.Children.Clear(); foreach ($x in (Row $back $act), $t, (Text "$($c.folder)  ·  $day" 12 '#80EBEBF5' 'Normal' '0,3,0,0')) { [void]$ui.ViewHead.Children.Add($x) }
+    $ui.ViewHead.Children.Clear(); foreach ($x in (Row $back $act), $t, (Text "$($c.folder)  ·  $day" 12 '#80EBEBF5' 'Normal' '0,3,0,0'), (New-NoteLine ([string]$c.id) 13)) { if ($x) { [void]$ui.ViewHead.Children.Add($x) } }
     $p = $ui.ViewBody.Children; $p.Clear(); if ($v.Sum) { [void]$p.Add((New-SumCard)) }
     if ($v.Err) { [void]$p.Add((Text $(if ($v.Err -eq 'nonode') { 'Podgląd wymaga Node.js.' } else { 'Nie ma zapisu tej rozmowy na tym komputerze.' }) 13 '#9CEBEBF5' 'Normal' '0,18,0,0')); return }
     if ($null -eq $v.Msgs) { [void]$p.Add((Text 'Wczytuję rozmowę...' 13 '#9CEBEBF5' 'Normal' '0,18,0,0')); return }
@@ -100,7 +100,7 @@ function Complete-ChatView {
     Update-ChatView (-not $keep -and -not $v.Sum)
     if ($keep) { $ui.ViewScroll.UpdateLayout(); $ui.ViewScroll.ScrollToVerticalOffset([Math]::Max(0, $ui.ViewScroll.ExtentHeight - $h)) }
 }
-$win.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape' -and $script:view -and -not $script:sheetView -and -not $e.Handled -and $ui.Overlay.Visibility -ne 'Visible') { $e.Handled = $true; Hide-ChatView } })
+$win.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape' -and -not $script:nameEdit -and $script:view -and -not $script:sheetView -and -not $e.Handled -and $ui.Overlay.Visibility -ne 'Visible') { $e.Handled = $true; Hide-ChatView } })
 
 # ------------------------------------------------------------ Foldery wedlug projektu
 function Get-ProjectName {
@@ -140,8 +140,8 @@ function Get-CleanList {
 }
 function Set-Edits {
     param([string[]]$Ids, [string]$Name, $Value)
-    $h = Get-Edits; foreach ($id in $Ids) { if (-not $h[$id]) { $h[$id] = [pscustomobject]@{ id = $id } }; $h[$id] | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
-    if (-not $testMode) { [IO.File]::WriteAllText($EditsPath, (ConvertTo-Json -InputObject @($h.Values) -Depth 3), $Utf8) }; $script:chatNames = $h; Update-Chats
+    $h = Get-Edits; $old = @(Get-Before $h $Ids $Name); foreach ($id in $Ids) { if (-not $h[$id]) { $h[$id] = [pscustomobject]@{ id = $id } }; $h[$id] | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
+    Write-Edits $h; Update-Chats; Show-EditUndo $Name $Value $old
 }
 function Add-Clean {
     $l = @(Get-CleanList); $n = $script:chatEdits; $ui.ApplyEdits.Visibility = $(if ($n) { 'Visible' } else { 'Collapsed' })

@@ -14,6 +14,8 @@ $cmd = [string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Classes\Cambio.cla
 if ($cmd.IndexOf("$Here\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { & "$Here\ClaudeRouter.ps1" -Remove | Out-Null }
 $sh = New-Object -ComObject WScript.Shell
 foreach ($f in (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Cambio.lnk'), (Join-Path ([Environment]::GetFolderPath('Startup')) 'Cambio.lnk')) { if ((Test-Path -LiteralPath $f) -and $sh.CreateShortcut($f).Arguments.IndexOf("$Here\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -LiteralPath $f -Force } }
+# RTK installed by Cambio goes too, together with its entry in the Claude Code settings.
+if (Test-Path -LiteralPath "$Here\rtk\rtk.exe") { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Here\rtk.ps1" -Do remove | Out-Null }
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Cambio'; if ((Get-ItemProperty -LiteralPath $k).InstallLocation -eq $Here) { Remove-Item -LiteralPath $k -Recurse -Force }
 $root = [IO.Path]::GetFullPath($Here).TrimEnd('\') + '\'
 foreach ($n in [IO.File]::ReadAllLines("$Here\files.txt")) { $p = [IO.Path]::GetFullPath($root + $n); if ($n -and $p.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and $p -notlike "${root}data\*") { Remove-Item -LiteralPath $p -Force } }

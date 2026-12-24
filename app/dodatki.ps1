@@ -30,8 +30,8 @@ function Update-Theme {
     foreach ($t in $script:themed) { Set-WindowColors $t }; Set-FixedStyles
     [KontaNative]::Light = $script:light; if ((New-Object Windows.Interop.WindowInteropHelper($win)).Handle -ne [IntPtr]::Zero) { Set-Glass $win $false }
     # Zakladki buduja sie przy wejsciu, wiec teraz wystarczy ta widoczna.
-    foreach ($p in 'Accounts', 'Summary', 'Ranking', 'Chats', 'Settings') { if ($ui["Nav$p"].IsChecked) { $script:pageRev[$p] = "$($script:themeRev)|$($script:langCol)" } }
-    if ($ui.NavAccounts.IsChecked) { Update-Accounts } elseif ($ui.NavSummary.IsChecked) { Sync-Page 'Summary' } elseif ($ui.NavRanking.IsChecked) { Sync-Page 'Ranking' } elseif ($ui.NavChats.IsChecked) { Sync-Page 'Chats' } else { Update-Settings }
+    foreach ($p in $pageNames) { if ($ui["Nav$p"].IsChecked) { $script:pageRev[$p] = "$($script:themeRev)|$($script:langCol)" } }
+    if ($ui.NavAccounts.IsChecked) { Update-Accounts } elseif ($ui.NavSummary.IsChecked) { Sync-Page 'Summary' } elseif ($ui.NavRanking.IsChecked) { Sync-Page 'Ranking' } elseif ($ui.NavChats.IsChecked) { Sync-Page 'Chats' } elseif ($ui.NavRtk.IsChecked) { Update-Rtk } else { Update-Settings }
     Step-Island; if ($pop.IsVisible) { Update-Popup }; Update-TrayIcon; $script:warmAt = 0; $script:warmLimit = 0; $script:warmTimer.Start(); Start-PageWarm
 }
 function Step-Theme {
@@ -150,7 +150,7 @@ function Watch-Turns {
         $c = $script:chats | Where-Object { $_.cli -eq $e.Id } | Select-Object -First 1; $name = $(if ($c) { Get-ChatTitle $c.id $c.title } else { '' }); $can = $c -and $c.id -like 'local_*'
         Add-PhoneNote $e $(if ($name) { "Czat: $name" } else { 'Nowy czat' }) ([string]$script:remoteIds[$e.Id])
         if (-not $script:cfg.noteDone -or (Test-ChatSeen ([TurnWatch]::Front()) ([TurnWatch]::FrontTitle()) @($name, $(if ($c) { [string]$c.title })) $e.Elsewhere)) { continue }
-        Add-Toast @{ Title = $(if ($e.Waiting) { 'Claude czeka na odpowiedź' } else { 'Claude skończył' }); Msg = $(if ($name) { "Czat: $name" } else { 'Nowy czat' }); Ok = $(if ($can) { 'Otwórz czat' } else { '' }); Action = { param($x) Open-Chat $x }; Arg = $(if ($can) { $c.id }); Seconds = 20 }
+        [void](Add-TurnToast ([string]$e.Id) $name $(if ($can) { [string]$c.id }) ([bool]$e.Waiting))
     }
 }
 
@@ -220,7 +220,7 @@ function Update-Palette {
     }
 }
 # Szukanie we wszystkim: konta, zakladki, ustawienia, akcje, czaty, notatki i schowek.
-$allPages = @('Konta', 'Accounts', 'E77B'), @('Czaty', 'Chats', 'E8BD'), @('Podsumowanie', 'Summary', 'E9D2'), @('Ranking', 'Ranking', 'E734'), @('Ustawienia', 'Settings', 'E713')
+$allPages = @('Konta', 'Accounts', 'E77B'), @('Czaty', 'Chats', 'E8BD'), @('Podsumowanie', 'Summary', 'E9D2'), @('Ranking', 'Ranking', 'E734'), @('RTK', 'Rtk', 'E945'), @('Ustawienia', 'Settings', 'E713')
 $allSets = @('Ogólne', 'main'), @('Wyspa', 'isle'), @('Konta i limity', 'acc'), @('Powiadomienia', 'note'), @('Panel i telefon', 'web'), @('Kopia i aktualizacje', 'safe')
 $allDo = @('Szybka zmiana konta', 'swap', 'E8AB'), @('Dodaj konto', 'add', 'E710'), @('Zrób kopię', 'backup', 'E74E'), @('Raport PDF', 'report', 'E8A5')
 function Get-AllItems {
@@ -305,11 +305,12 @@ function Show-ChatMenu {
     [void]$m.Items.Add((New-MenuRow 'Streść' { param($x, $e) Show-ChatSummary $x.Tag } $Chat (Glyph 'E8A5' 12 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((New-MenuRow 'Oś czasu projektu' { param($x, $e) $n = Get-ProjectName $x.Tag; Show-Timeline (Get-ProjectChats $x.Tag) $(if ($n) { $n } else { $x.Tag.title }) } $Chat (Glyph 'E81C' 12 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((New-MenuRow 'Przypomnij...' { param($x, $e) Show-RemindMenu $x.Tag[0] $x.Tag[1] } @($Target, [string]$Chat.id) (Glyph 'EA8F' 12 '#A6EBEBF5' '0,0,8,0')))
+    [void]$m.Items.Add((New-MenuRow 'Notatka...' { param($x, $e) Edit-ChatNote $x.Tag } ([string]$Chat.id) (Glyph 'E70B' 12 '#A6EBEBF5' '0,0,8,0')))
     [void]$m.Items.Add((New-MenuRow 'Eksportuj do pliku...' { param($x, $e) Request-Export $x.Tag } $Chat (Glyph 'EDE1' 12 '#A6EBEBF5' '0,0,8,0')))
     $m.PlacementTarget = $Target; $m.Placement = 'MousePoint'; $m.IsOpen = -not $testMode; return
 }
 function Update-TagBar {
-    $p = $ui.ChatTags; $p.Children.Clear(); $used = @{}; $n = @{}
+    $p = $ui.ChatTags; $p.Children.Clear(); Add-FilterChips $p; $used = @{}; $n = @{}
     foreach ($x in $script:tags.chats.Values) { foreach ($c in $x.c) { $used[$c] = $true }; if ($x.f) { $n[$x.f]++ } }
     if ($script:chatTag -like 'c:*' -and -not $used[$script:chatTag.Substring(2)]) { $script:chatTag = '' }
     $chip = { param($Inner, $Key, $Menu)
@@ -327,7 +328,7 @@ function Update-TagBar {
     & $chip (Stack -H @((Glyph 'E8C8' 12 '#A6EBEBF5' '0,1,7,0'), (Text 'Podobne' 12.5))) 'sim' $null
     $sc = $p.Children[$p.Children.Count - 1]; if ($script:simOn) { $sc.Background = Brush '#3DFFFFFF' }; $sc.ToolTip = L 'Czaty, które się powtarzają'
     & $chip (Stack -H @((Glyph 'E8EA' 12 '#A6EBEBF5' '0,1,7,0'), (Text 'W telefonie' 12.5))) 'phone' $null; $sc = $p.Children[$p.Children.Count - 1]; if ($script:remOn) { $sc.Background = Brush '#3DFFFFFF' }; $sc.ToolTip = L 'Czaty z włączonym Remote Control'
-    $b = Box (Stack -H @((Glyph 'E710' 10 '#A6EBEBF5' '0,1,7,0'), (Text 'Nowy folder' 12.5 '#A6EBEBF5'))) '#01000000' 8 '8,5' '0,0,0,4'; $b.Cursor = 'Hand'; $b.Add_MouseLeftButtonUp({ Show-Sheet -Title 'Nowy folder' -Msg 'Czat dodasz do niego przyciskiem «···» przy czacie.' -Ok 'Utwórz' -InputText '' -Action { param($a, $n) New-Folder $n '' } }); [void]$p.Children.Add($b)
+    $b = Box (Stack -H @((Glyph 'E710' 10 '#A6EBEBF5' '0,1,7,0'), (Text 'Nowy folder' 12.5 '#A6EBEBF5'))) '#01000000' 8 '8,5' '0,0,0,4'; $b.Cursor = 'Hand'; $b.Add_MouseLeftButtonUp({ Show-Sheet -Title 'Nowy folder' -Msg 'Czat dodasz do niego przyciskiem «···» przy czacie.' -Ok 'Utwórz' -InputText '' -Action { param($a, $n) New-Folder $n '' } }); [void]$p.Children.Add($b); Add-SaveChip $p
 }
 
 # ------------------------------------------------------------ Podobne czaty
@@ -466,7 +467,7 @@ function Get-LookRows {
         $e = New-Object Windows.Shapes.Ellipse; $e.Width = 20; $e.Height = 20; $e.Fill = $bc.ConvertFromString($k); [void]$g.Children.Add($e); if ($k -eq (Get-Accent)) { $q = New-Object Windows.Shapes.Ellipse; $q.Width = 27; $q.Height = 27; $q.StrokeThickness = 2; $q.Stroke = $bc.ConvertFromString($k); [void]$g.Children.Add($q) }
         $g.Add_MouseLeftButtonUp({ param($x, $e) if ($x.Tag -ne (Get-Accent)) { $script:cfg.accent = $x.Tag; Save-Settings; Update-Theme } }); [void]$c.Children.Add($g)
     }
-    return @((New-Setting 'Wygląd okna' $(if ($script:cfg.theme -eq 'auto') { 'Jasny od 7 do 19, potem ciemny. Wyspa zostaje czarna.' } else { 'Wyspa zostaje czarna.' }) (Box $s '#14FFFFFF' 9 '2')), (New-Setting 'Kolor' 'Paski, przełączniki i wykresy.' $c))
+    return @((New-Setting 'Wygląd okna' $(if ($script:cfg.theme -eq 'auto') { 'Jasny od 7 do 19, potem ciemny. Wyspa zostaje czarna.' } else { 'Wyspa zostaje czarna.' }) (Box $s '#14FFFFFF' 9 '2')), (New-Setting 'Kolor' 'Paski, przełączniki i wykresy.' $c), (Get-SizeRow))
 }
 function Get-HotRows { return @(foreach ($x in @(@('hotAcc', 'Przełącz konto', 'Otwiera listę kont nad każdym programem.'), @('hotFind', 'Znajdź czat', 'Wpisz kilka liter i naciśnij Enter.'))) { New-Setting $x[1] $(if ($script:hotBad[$x[0]]) { 'Ten skrót zajmuje inny program. Wybierz inny.' } else { $x[2] }) (New-HotkeyButton $x[0]) }) }
 # Szacowany rozmiar kopii: rozmiar plikow razy typowa kompresja (zmierzona na prawdziwych danych).
@@ -490,7 +491,7 @@ function Get-SafeRows {
     return @(
         , @((New-Setting 'Zwykła kopia' 'Lista czatów, foldery, notatki i ustawienia, ale bez treści rozmów. Wystarczy na co dzień.' $make[0]), (New-Setting 'Pełna kopia' 'To samo co zwykła, a do tego treść wszystkich rozmów. Weź ją, gdy zmieniasz komputer.' $make[1]), (New-Setting 'Zwykła kopia co tydzień' $(if ($has) { "Ostatnia: $($last.ToString('dd.MM.yyyy HH:mm')). Folder Dokumenty\Cambio\Kopie." } else { 'Zostają trzy ostatnie. Folder Dokumenty\Cambio\Kopie.' }) (New-CfgToggle 'weekBackup')), (Get-SendRow), (New-Setting 'Przywróć z kopii' 'Notatki i schowek otworzą się tylko na tym samym koncie Windows.' (Btn 'Wybierz plik' 'Btn' $null { Request-Restore })))
         , @((New-Setting 'Raport PDF' 'Podsumowanie poprzedniego tygodnia.' (Btn 'Zrób raport' 'Btn' $null { Start-Report $false })), (New-Setting 'Raport co poniedziałek' 'Zapisuje się w folderze Dokumenty\Cambio\Raporty.' (New-CfgToggle 'weekReport')))
-        , @((New-Setting "Wersja $(Get-Version)" $upd $(if ($UpdateUrl) { $n = Btn 'Co nowego' 'Btn' $null { [void](Show-News) }; $n.Margin = '0,0,8,0'; Stack -H @($n, $chk) } else { Btn 'Co nowego' 'Btn' $null { [void](Show-News) } })), (New-Setting 'Autor' 'awuu' (Btn 'GitHub' 'Btn' $null { Start-Process 'https://github.com/awuu' })), (New-Setting 'Instaluj aktualizacje automatycznie' 'Cambio uruchomi się wtedy ponownie. Claude zostaje otwarty.' (New-CfgToggle 'autoUpdate')))
+        , @((New-Setting "Wersja $(Get-Version)" $upd $(if ($UpdateUrl) { $n = Btn 'Co nowego' 'Btn' $null { [void](Show-News) }; $n.Margin = '0,0,8,0'; Stack -H @($n, $chk) } else { Btn 'Co nowego' 'Btn' $null { [void](Show-News) } })), (New-Setting 'Zgłoś błąd' 'Przygotuje opis bez Twoich danych. Wysyłasz go samodzielnie.' (Btn 'Przygotuj' 'Btn' $null { Show-Report })), (New-Setting 'Autor' 'awuu' (Btn 'GitHub' 'Btn' $null { Start-Process 'https://github.com/awuu' })), (New-Setting 'Instaluj aktualizacje automatycznie' 'Cambio uruchomi się wtedy ponownie. Claude zostaje otwarty.' (New-CfgToggle 'autoUpdate')))
     )
 }
 function New-HintCard {

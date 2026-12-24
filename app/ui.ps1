@@ -281,7 +281,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
@@ -439,6 +439,7 @@ $mainXaml = @"
         <RadioButton x:Name="NavChats" Tag="&#xE8BD;" Content="Czaty"/>
         <RadioButton x:Name="NavSummary" Tag="&#xE9D2;" Content="Podsumowanie"/>
         <RadioButton x:Name="NavRanking" Tag="&#xE734;" Content="Ranking"/>
+        <RadioButton x:Name="NavRtk" Tag="&#xE945;" Content="RTK"/>
         <RadioButton x:Name="NavSettings" Tag="&#xE713;" Content="Ustawienia"/>
       </StackPanel>
     </DockPanel>
@@ -471,6 +472,7 @@ $mainXaml = @"
         </DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-8,-10,0,0"><StackPanel x:Name="RankRows" Margin="8,10,10,0"/></ScrollViewer>
       </DockPanel>
+      <ScrollViewer x:Name="PageRtk" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><StackPanel Margin="34,0,34,24"><TextBlock Text="RTK" Style="{DynamicResource Title}"/><StackPanel x:Name="RtkBody"/></StackPanel></ScrollViewer>
       <DockPanel x:Name="PageChats" Margin="34,0,34,16" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="Czaty" Style="{DynamicResource Title}"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,18,0,6">
@@ -548,7 +550,7 @@ while ($todo.Count) {
     foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($x)) { if ($c -is [Windows.DependencyObject]) { $todo.Enqueue($c) } }
 }
 # Wyjasnienia po najechaniu na menu po lewej.
-foreach ($t in @('QuickFind', 'Szuka kont, czatów i ustawień. Wpisz kilka liter.'), @('QuickSwap', 'Otwiera Claude na koncie, które ma najwięcej wolnego limitu. Czaty zostają te same.'), @('NavAccounts', 'Twoje konta i ich limity'), @('NavChats', 'Czaty ze wszystkich kont'), @('NavSummary', 'Ile zużywasz i ile to kosztuje'), @('NavRanking', 'Największe czaty, modele i dni'), @('NavSettings', 'Wygląd, powiadomienia, kopia i panel na telefon')) { [void]$script:fixed.Add(@($ui[$t[0]], 'ToolTip', $t[1])) }
+foreach ($t in @('QuickFind', 'Szuka kont, czatów i ustawień. Wpisz kilka liter.'), @('QuickSwap', 'Otwiera Claude na koncie, które ma najwięcej wolnego limitu. Czaty zostają te same.'), @('NavAccounts', 'Twoje konta i ich limity'), @('NavChats', 'Czaty ze wszystkich kont'), @('NavSummary', 'Ile zużywasz i ile to kosztuje'), @('NavRanking', 'Największe czaty, modele i dni'), @('NavRtk', 'Ile tokenów oszczędza RTK'), @('NavSettings', 'Wygląd, powiadomienia, kopia i panel na telefon')) { [void]$script:fixed.Add(@($ui[$t[0]], 'ToolTip', $t[1])) }
 function Set-FixedTexts { foreach ($f in $script:fixed) { $f[0].($f[1]) = L $f[2] } }
 Set-FixedTexts
 function Set-Glass {
@@ -568,7 +570,7 @@ $win.Add_StateChanged({ $ui.Root.Margin = $(if ($win.WindowState -eq 'Maximized'
 function Set-WinCenter { $h = (New-Object Windows.Interop.WindowInteropHelper($win)).Handle; if ($h -ne [IntPtr]::Zero -and $win.WindowState -eq 'Normal') { [KontaNative]::Center($h) } }
 function Set-FixedStyles {
 foreach ($n in 'WinMin', 'WinMax', 'WinClose') { $ui[$n].Style = $dictWin['Caption'] }
-foreach ($n in 'NavAccounts', 'NavSummary', 'NavRanking', 'NavChats', 'NavSettings') { $ui[$n].Style = $dictWin['Nav'] }
+foreach ($n in 'NavAccounts', 'NavSummary', 'NavRanking', 'NavChats', 'NavRtk', 'NavSettings') { $ui[$n].Style = $dictWin['Nav'] }
 foreach ($n in 'DlgCancel', 'AddAccount', 'ReportBtn') { $ui[$n].Style = $dictWin['Btn'] }; $ui.TNo.Style = $dict['Btn']
 foreach ($n in 'DlgOk', 'ApplyEdits') { $ui[$n].Style = $dictWin['Primary'] }; $ui.TYes.Style = $dict['Primary']
 }
@@ -921,22 +923,34 @@ function New-AvatarButton {
 }
 # Klikniecie w nazwe zamienia ja w pole. Enter albo klikniecie obok zapisuje, Esc cofa.
 $script:nameEdit = $null
+function New-EditFace {
+    param($O)
+    $t = Text '' $O.S '#F5F5F7' $O.W; $t.Text = $O.V; $p = Glyph 'E70F' ($O.S * 0.8) '#B3EBEBF5' "12,1,$(-12 - $O.S),0"; $p.Width = $O.S; $p.Opacity = 0
+    return Box (Columns @($t, $p) @('*', 'Auto')) '#01000000' 6 '7,3' '-7,-3,0,-3'
+}
+function Close-NameBox {
+    # Pole od razu zmienia sie w nazwe, a wolniejsze odswiezenie okna idzie chwile pozniej.
+    param($Box, [string]$Text, [scriptblock]$Then)
+    $script:nameEdit = $null; $g = $Box.Parent.Parent
+    if ($g -is [Windows.Controls.Grid] -and $g.Tag -is [hashtable]) { $g.Tag.V = $Text; $g.ToolTip = L 'Kliknij, żeby zmienić nazwę'; $g.Children.Clear(); [void]$g.Children.Add((New-EditFace $g.Tag)) }
+    if ($script:nameThen) { $d = $script:nameThen; $script:nameThen = $null; & $d }
+    $script:nameThen = $Then; [void]$win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ $d = $script:nameThen; $script:nameThen = $null; if ($d) { try { & $d } catch { Write-Log "BŁĄD (nazwa): $($_.Exception.Message)" } } })
+}
 function Save-Name {
     param($Box, [bool]$Keep)
     if ($script:nameEdit -ne $Box) { return }
     $a = $Box.Tag; $n = $Box.Text.Trim()
     if ($Keep -and $n -ne $a.Label) {
         if (-not (Test-Label $n $a.Id)) { $Box.Foreground = Brush '#FF6961'; $Box.ToolTip = L 'Nazwa musi być unikalna, do 24 znaków, bez znaków \ / : * ? " < > |'; if ($Box.IsKeyboardFocused) { return } }
-        else { $a.Label = $n; $a.Auto = $false; Save-Accounts; Build-TrayMenu; $bg = Get-Badge $a.Id; if ($bg -and $bg.art -eq 't') { Save-Badge $a 't' $bg.color } }
+        else { $a.Label = $n; $a.Auto = $false; Save-Accounts; $script:nameNew = $a }
     }
-    $script:nameEdit = $null; Update-Ui
+    Close-NameBox $Box $a.Label { $a = $script:nameNew; $script:nameNew = $null; if ($a) { Build-TrayMenu; $bg = Get-Badge $a.Id; if ($bg -and $bg.art -eq 't') { Save-Badge $a 't' $bg.color } }; Update-Ui }
 }
 function New-EditLabel {
     # Klikniecie w nazwe zamienia ja w pole. $Save dostaje pole i decyzje: zapisac czy cofnac.
     param([string]$Value, [double]$Size, [string]$Weight, $Arg, [scriptblock]$Save, [int]$Max = 24)
     $g = New-Object Windows.Controls.Grid; $g.HorizontalAlignment = 'Left'; $g.Cursor = 'IBeam'; $g.ToolTip = L 'Kliknij, żeby zmienić nazwę'; $g.Tag = @{ A = $Arg; S = $Size; W = $Weight; V = $Value; Save = $Save; Max = $Max }
-    $t = Text '' $Size '#F5F5F7' $Weight; $t.Text = $Value; $p = Glyph 'E70F' ($Size * 0.8) '#B3EBEBF5' "12,1,$(-12 - $Size),0"; $p.Width = $Size; $p.Opacity = 0
-    $b = Box (Columns @($t, $p) @('*', 'Auto')) '#01000000' 6 '7,3' '-7,-3,0,-3'; [void]$g.Children.Add($b)
+    [void]$g.Children.Add((New-EditFace $g.Tag))
     $g.Add_MouseEnter({ param($x, $e) if (-not $script:nameEdit -and $x.Children[0].Child -is [Windows.Controls.Grid]) { $x.Children[0].Background = Brush '#1FFFFFFF'; $x.Children[0].Child.Children[1].Opacity = 1 } })
     $g.Add_MouseLeave({ param($x, $e) if (-not $script:nameEdit -and $x.Children[0].Child -is [Windows.Controls.Grid]) { $x.Children[0].Background = Brush '#01000000'; $x.Children[0].Child.Children[1].Opacity = 0 } })
     $g.Add_MouseLeftButtonUp({ param($x, $e) $e.Handled = $true })
@@ -954,7 +968,7 @@ function Get-ChatTitle { param([string]$Id, [string]$Title) if ($null -eq $scrip
 function New-ChatLabel {
     param([string]$Id, [string]$Title, [double]$Size, [string]$Weight = 'Normal')
     if ($Id -notmatch '^local_') { $t = Text '' $Size '#F5F5F7' $Weight; $t.Text = $Title; return $t }
-    return New-EditLabel (Get-ChatTitle $Id $Title) $Size $Weight $Id { param($b, $keep) $n = $b.Text.Trim(); $script:nameEdit = $null; if ($keep -and $n -and $n -ne (Get-ChatTitle $b.Tag '')) { Set-Edit $b.Tag 'title' $n }; Update-Ranking } 90
+    return New-EditLabel (Get-ChatTitle $Id $Title) $Size $Weight $Id { param($b, $keep) $n = $b.Text.Trim(); $old = $b.Parent.Parent.Tag.V; $ok = $keep -and $n -and $n -ne $old; Close-NameBox $b $(if ($ok) { $n } else { $old }) { $x = $script:chatNew; $script:chatNew = $null; if ($x) { Set-Edit $x.Id 'title' $x.T }; Update-Ranking }; if ($ok) { $script:chatNew = @{ Id = $b.Tag; T = $n } } } 90
 }
 
 # Jeden limit: nazwa, duza liczba, pasek, czas odnowienia. Wszystko od tej samej lewej krawedzi.
@@ -1005,7 +1019,7 @@ function New-AccountFocus {
     $a = Get-ActiveAccount; $p = Get-Pair $a.Id; $s = $script:state[$a.Id]; $c = Get-AccountColor $a; $u = Get-Usage $a.Id; $isOpen = $script:openIds -contains $a.Id
     $side = { param($Label, $w, $Kind)
         $n = Text (Pct $w) 34 '#FFFFFF' 'SemiBold' '0,0,0,0' 'Center'; $n.FontFamily = 'Segoe UI Variable Display, Segoe UI'
-        $b = Bar $(if ($w) { $w.Percent } else { 0 }) $(if ($w -and $w.Percent -ge 85) { '#FF5A4F' } else { $c }) 6 '0,8,0,0'; $b.Width = 170; $b.HorizontalAlignment = 'Center'
+        $b = Bar $(if ($w) { $w.Percent } else { 0 }) $(if ($w -and $w.Percent -ge 85) { '#FF5A4F' } else { $c }) 6 '0,8,0,0'; $b = Add-ReserveMark $b; $b.Width = 170; $b.HorizontalAlignment = 'Center'
         $x = Stack @((Text $Label 12.5 '#B3EBEBF5' 'Normal' '0' 'Center'), $n, $b, (Text $(if (-not $w) { 'Brak odczytu limitu' } elseif ($w.Left) { "Odnowi się $($w.Left)" } else { ' ' }) 12 '#80EBEBF5' 'Normal' '0,8,0,0' 'Center')); $x.VerticalAlignment = 'Center'; $x }
     $ring = Ring 88 5.5 $(if ($null -ne $u) { $u } else { 0 }) $null $(if ($u -ge 85) { '#FF5A4F' } else { $c }); $av = New-AvatarButton $a 68; $av.HorizontalAlignment = 'Center'; [void]$ring.Children.Add($av); $ring.HorizontalAlignment = 'Center'
     $nm = New-NameLabel $a 18; $nm.HorizontalAlignment = 'Center'; $nm.Margin = '0,6,0,0'
@@ -1017,7 +1031,7 @@ function New-AccountFocus {
     $st = Stack -H @($dot, (Text $(if ($isOpen) { 'Używane teraz' } else { 'Claude jest zamknięty' }) 12 '#B3EBEBF5')); $st.HorizontalAlignment = 'Left'; $st.VerticalAlignment = 'Top'; [void]$g.Children.Add($st)
     $end = Stack -H @($(if ($plan) { Text $plan 12 '#80EBEBF5' }), (New-RemoveButton $a)); $end.HorizontalAlignment = 'Right'; $end.VerticalAlignment = 'Top'; [void]$g.Children.Add($end)
     $card = New-Card $g '18,13,18,13'; $card.Margin = '0,16,0,0'; [void]$ui.Cards.Children.Add($card)
-    $note = Get-Note $s; if ($note) { [void]$ui.Cards.Children.Add((Text $note 11.5 '#73EBEBF5' 'Normal' '4,8,0,0')) }
+    $note = Get-Note $s; if ($note) { [void]$ui.Cards.Children.Add((Text $note 11.5 '#73EBEBF5' 'Normal' '4,8,0,0')) }; $sp = New-SpikeLine $a.Id; if ($sp) { [void]$ui.Cards.Children.Add($sp) }
     $rows = @(foreach ($o in $script:Accounts) {
         if ($o.Id -eq $a.Id) { continue }
         $q = Get-Pair $o.Id; $v = Get-Usage $o.Id; $r = Ring 44 3.5 $(if ($null -ne $v) { $v } else { 0 }) $null $(if ($v -ge 85) { '#FF5A4F' } else { Get-AccountColor $o }); $av = New-AvatarButton $o 32; $av.HorizontalAlignment = 'Center'; [void]$r.Children.Add($av)
@@ -1320,11 +1334,10 @@ function Build-Ranking {
 function Get-Edits { $h = @{}; $j = Read-Json $EditsPath; foreach ($e in @($j)) { foreach ($x in @($e)) { if ($x -and $x.id) { $h[[string]$x.id] = $x } } }; return $h }
 function Set-Edit {
     param([string]$Id, [string]$Name, $Value)
-    $h = Get-Edits
+    $h = Get-Edits; $old = @(Get-Before $h @($Id) $Name)
     if (-not $h[$Id]) { $h[$Id] = [pscustomobject]@{ id = $Id } }
     $h[$Id] | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    if (-not $testMode) { [IO.File]::WriteAllText($EditsPath, (ConvertTo-Json -InputObject @($h.Values) -Depth 3), $Utf8) }; $script:chatNames = $h
-    Update-Chats
+    Write-Edits $h; Update-Chats; Show-EditUndo $Name $Value $old
 }
 function Open-Chat {
     param([string]$Id)
@@ -1347,7 +1360,7 @@ function New-ChatRow {
     }
     $rm = $script:reminders[[string]$c.id]; if ($rm) { $rt = Get-RemindText $rm; $gl = Glyph 'EA8F' 12 $(if ($rt -like 'Wróć*') { '#F5A524' } else { '#A6EBEBF5' }) '0,1,7,0'; $gl.ToolTip = L $rt; $name = Columns @($gl, $name) @('Auto', '*'); $meta = @($rt) + $meta }
     if (Get-RemoteUrl $c) { $gl = Glyph 'E8EA' 12 '#30D158' '0,1,7,0'; $gl.ToolTip = L 'Dostępny w telefonie'; $name = Columns @($gl, $name) @('Auto', '*') }
-    $left = Stack @($name, (Text ($meta -join '  ·  ') 11.5 '#80EBEBF5' 'Normal' '0,2,0,0')); $left.ToolTip = $c.cwd
+    $left = Stack @($name, (Text ($meta -join '  ·  ') 11.5 '#80EBEBF5' 'Normal' '0,2,0,0'), (New-NoteLine ([string]$c.id))); $left.ToolTip = $c.cwd
     if ($c.disk) {
         $btns = Stack -H @((Btn 'E8C8' 'Icon' $c { param($b, $e) $ok = Copy-Text "cd '$($b.Tag.cwd -replace "'", "''")'; claude --resume $($b.Tag.id)"; $ui.ChatInfo.Text = L $(if ($ok) { 'Skopiowano polecenie. Wklej je w PowerShell, żeby wrócić do rozmowy.' } else { 'Schowek jest zajęty przez inny program. Spróbuj jeszcze raz.' }) } 'Kopiuj polecenie wznowienia'))
     } else {
@@ -1373,7 +1386,7 @@ function Get-ChatList {
         $o = [pscustomobject]@{ id = $c.id; title = $c.title; folder = $c.folder; cwd = $c.cwd; last = $c.last; archived = [bool]$c.archived; pinned = [bool]$c.pinned; disk = [bool]$c.disk; tokens = $c.tokens; pin = $(if ($null -ne $c.pin) { [int]$c.pin } else { 999 }); hay = ''; sig = ''; cli = $c.cli; tags = @() }
         if ($e) { foreach ($k in 'title', 'archived', 'pinned') { if ($null -ne $e.$k) { $o.$k = $e.$k } } }
         if ($o.disk) { $o.cli = $o.id }; $tg = $script:tags.chats[[string]$o.id]; if ($tg) { $o.tags = @($tg.c | ForEach-Object { "c:$_" }) + $(if ($tg.f) { "f:$($tg.f)" }) }; if ($script:reminders[[string]$o.id]) { $o.tags = @($o.tags) + 'rem' }
-        $o.hay = "$($o.title) $($o.folder)"; $o.sig = "$($o.id)|$($o.title)|$($o.folder)|$($o.last)|$($o.tokens)|$($o.pinned)|$($o.archived)|$($script:langCol)|$($o.tags -join ',')$(if ($o.tags.Count) { $script:tagRev })|$([bool](Get-RemoteUrl $o))"; $o
+        $nt = $script:chatNotes[[string]$o.id]; $o.hay = "$($o.title) $($o.folder) $nt"; $o.sig = "$nt|$($o.id)|$($o.title)|$($o.folder)|$($o.last)|$($o.tokens)|$($o.pinned)|$($o.archived)|$($script:langCol)|$($o.tags -join ',')$(if ($o.tags.Count) { $script:tagRev })|$([bool](Get-RemoteUrl $o))"; $o
     })
     # Ta sama kolejnosc co w Claude: przypiete na gorze, potem od najnowszych.
     $script:chatAll = @($list | Sort-Object @{ E = { -not $_.pinned } }, @{ E = { if ($_.pinned) { $_.pin } else { 0 } } }, @{ E = 'last'; Descending = $true })
@@ -1400,9 +1413,9 @@ function Sync-Board {
 }
 function Update-Chats {
     param([switch]$SearchOnly)
-    if (-not $SearchOnly) { Fill-Segments $ui.ChatFilter @(@('Wszystkie', 'all'), @('Przypięte', 'pinned'), @('Archiwum', 'archived'), @('Z terminala', 'disk')) $script:chatFilter { param($b, $e) $script:chatFilter = $b.Tag; $script:chatLimit = 60; Update-Chats }; Update-TagBar }
-    Get-ChatList; $q = $ui.Search.Text.Trim(); $f = $script:chatFilter
-    $list = @(foreach ($c in $script:chatAll) { if (($f -eq 'all' -or $c.$f) -and (-not $script:chatTag -or $c.tags -contains $script:chatTag) -and (-not $q -or $c.hay.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0)) { $c } })
+    if (-not $SearchOnly) { Fill-Segments $ui.ChatFilter @(@('Wszystkie', 'all'), @('Przypięte', 'pinned'), @('Archiwum', 'archived'), @('Z terminala', 'disk')) $script:chatFilter { param($b, $e) $script:chatFilter = $b.Tag; $script:chatLimit = 60; Update-Chats }; Update-TagBar } else { Update-SaveChip }
+    Get-ChatList; $q = $ui.Search.Text.Trim(); $f = $script:chatFilter; $from = Get-WhenStart $script:chatWhen
+    $list = @(foreach ($c in $script:chatAll) { if (($f -eq 'all' -or $c.$f) -and (-not $script:chatTag -or $c.tags -contains $script:chatTag) -and (-not $from -or [long]$c.last -ge $from) -and (-not $q -or $c.hay.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0)) { $c } })
     # Tablica z wierszami zostaje na miejscu, a szukanie i filtry tylko chowaja wiersze. Reszta listy buduje sie od nowa.
     Sync-Board; $kids = $ui.ChatList.Children; while ($kids.Count -gt 1) { $kids.RemoveAt($kids.Count - 1) }
     $special = -not $q -and ($script:simOn -or $script:cleanOn -or $script:remOn); $boardView.Visibility = $(if ($special) { 'Collapsed' } else { 'Visible' })
@@ -1492,6 +1505,7 @@ function Update-Settings {
                 (New-ChipSetting 'Po rozwinięciu' $isleFull)))
         }
         'acc' {
+            , (New-Group @((Get-ReserveRow), (New-Setting 'Kolor konta na oknie Claude' 'Kolorowy pasek z nazwą konta u góry okna, gdy masz co najmniej dwa konta.' (New-CfgToggle 'edge'))))
             , (Section 'Agenci')
             , (New-Group @((& $agent 'codex' 'Codex' 'Tokeny i limity.'), (& $agent 'opencode' 'OpenCode' 'Tokeny i koszt, bez limitów.'), (& $agent 'antigravity' 'Antigravity' 'Tokeny i limity.')))
         }
@@ -1501,6 +1515,10 @@ function Update-Settings {
                 (New-Setting 'Próg' 'Limit 5 godzin albo tygodniowy.' (& $seg $b)),
                 (New-Setting 'Gdy limit się odnowi' 'Dla kont, które miały zużyte co najmniej 80%.' (New-CfgToggle 'noteReset')),
                 (New-Setting 'Gdy Claude skończy albo czeka' 'Gdy nie masz tego czatu przed oczami, a odpowiedź trwała ponad 10 sekund.' (New-CfgToggle 'noteDone')),
+                (New-SoundRow 'soundDone' 'Dźwięk: Claude skończył' 'Kliknij, żeby wybrać i posłuchać.'),
+                (New-SoundRow 'soundWait' 'Dźwięk: Claude czeka' 'Inny dźwięk powie Ci bez patrzenia, że czeka na odpowiedź.'),
+                (New-Setting 'Gdy limit nagle skoczy' 'Pokaże czat, który zużył co najmniej 10% limitu 5 godzin w kwadrans.' (New-CfgToggle 'noteSpike')),
+                (New-Setting 'Gdy działają dwa okna Claude' 'Zapyta, które konto zamknąć.' (New-CfgToggle 'noteTwo')),
                 (Get-PhoneRow)))
         }
         'web' { , (New-Group (Get-PanelRows)) }
@@ -2108,7 +2126,7 @@ function Complete-Limits {
     if ($r -and $r.ok) {
         $email = $(if ($r.email) { $r.email } elseif ($old -and $old.accountId -eq $r.accountId) { $old.email } else { $null })
         $script:state[$Id] = [pscustomobject]@{ five = $r.fiveHour; seven = $r.sevenDay; email = $email; name = $(if ($r.name) { $r.name } elseif ($old -and $old.accountId -eq $r.accountId) { $old.name }); plan = $r.plan; tier = $r.tier; seatTier = $r.seatTier; accountId = $r.accountId; orgId = $r.orgId; at = (Get-Date).ToString('o'); error = $null }
-        $script:next[$Id] = (Get-Date).AddMinutes(3)
+        $script:next[$Id] = (Get-Date).AddMinutes(3); Watch-Spike $Id $r.fiveHour
         Set-AutoLabel $Id $r.name $email
         # Konto juz zalogowane: nastepne linki claude:// maja znowu isc do glownego konta.
         $pf = Join-Path $DataDir 'pending-sign-in.json'
@@ -2145,6 +2163,7 @@ function Invoke-Jobs {
             if ($txt -ne $script:chatsRaw) { $script:chats = @($txt | ConvertFrom-Json | ForEach-Object { $_ }); $script:chatsRaw = $txt; if (Update-AutoFolders) { Save-Tags }; if (-not $testMode) { [IO.File]::WriteAllText($ChatsCache, $txt, $Utf8) }; if ($testMode -or $ui.NavChats.IsChecked) { Update-Chats } else { Get-ChatList }; $script:warmAt = 0; $script:warmTimer.Start() }
         } catch { Write-Log "Lista czatów: $($_.Exception.Message)" } }
         elseif ($key -in 'text', 'similar', 'preview', 'summary', 'export', 'report', 'backup', 'restore', 'update') { Complete-Extra $key $txt }
+        elseif ($key -in 'rtk', 'spike') { Complete-More $key $txt; $changed = $true }
         elseif ($key -in 'phone', 'compare', 'timeline') { Complete-New $key $txt }
         elseif ($key -in 'quick', 'battery') { Complete-Quick $key $txt; if ($script:isleTab -in 'quick', 'battery' -and -not (Test-IsleHold)) { Update-IsleBody } }
         elseif ($key -eq 'links') { if ($txt -match 'Zarejestrowany:\s*True') { $script:routerActive = $txt -match 'Router aktywny:\s*True' } else { [void](Install-Links) } }
@@ -2190,7 +2209,8 @@ $ui.DlgInput.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { & $acceptShe
 
 $script:toastAction = $null; $script:toastArg = $null; $script:toastUntil = $null; $script:toastAuto = $false; $script:toastText = ''
 function Show-Toast {
-    param([string]$Title, [string]$Msg, [string]$Ok, [scriptblock]$Action, $Arg, [int]$Seconds = 45, [switch]$Auto, [switch]$Red, [string]$For = '')
+    param([string]$Title, [string]$Msg, [string]$Ok, [scriptblock]$Action, $Arg, [int]$Seconds = 45, [switch]$Auto, [switch]$Red, [string]$For = '', [string]$Sound = '', $Turns = $null)
+    $script:toastTurns = $Turns; if ($Sound) { [void](Play-Sound $Sound) }
     $script:toastFor = $For # konto, ktorego limit dotyczy
     $ui.TBox.Background = Brush $(if ($Red) { '#E0B92B24' } else { '#00000000' })
     $script:toastAction = $Action; $script:toastArg = $Arg; $script:toastAuto = [bool]$Auto; $script:toastText = $Msg; $script:toastUntil = (Get-Date).AddSeconds($Seconds)
@@ -2198,7 +2218,7 @@ function Show-Toast {
     $toast.Show(); $toast.UpdateLayout(); [KontaNative]::MakeOverlay((New-Object Windows.Interop.WindowInteropHelper($toast)).Handle)
     $wa = [Windows.SystemParameters]::WorkArea; $toast.Left = $wa.Right - $toast.ActualWidth - 12; $toast.Top = $wa.Bottom - $toast.ActualHeight - 12
 }
-function Close-Toast { param([bool]$Run) $toast.Hide(); $script:toastUntil = $null; $a = $script:toastAction; $script:toastAction = $null; if ($Run -and $a) { & $a $script:toastArg } }
+function Close-Toast { param([bool]$Run) $toast.Hide(); $script:toastUntil = $null; $script:toastTurns = $null; $a = $script:toastAction; $script:toastAction = $null; if ($Run -and $a) { & $a $script:toastArg } }
 $ui.TNo.Add_Click({ Close-Toast $false }); $ui.TYes.Add_Click({ Close-Toast $true })
 function Step-Toast {
     if (-not $script:toastUntil) { return }
@@ -2457,7 +2477,7 @@ function Complete-Welcome {
 
 # ============================================================ Nawigacja i start
 
-$pageNames = 'Accounts', 'Summary', 'Ranking', 'Chats', 'Settings'; $script:quiet = $false; $script:navAt = [datetime]::MinValue; $script:chatDue = $false; $script:statsRaw = ''
+$pageNames = 'Accounts', 'Summary', 'Ranking', 'Chats', 'Rtk', 'Settings'; $script:quiet = $false; $script:navAt = [datetime]::MinValue; $script:chatDue = $false; $script:statsRaw = ''
 foreach ($n in $pageNames) {
     $ui["Nav$n"].Add_Checked({ param($b, $e)
         Hide-ChatView; $pg = $b.Name.Substring(3); $script:entering = $pg; 
@@ -2469,7 +2489,7 @@ foreach ($n in $pageNames) {
         if ($live) { $script:chatDue = $pg -eq 'Chats' }
         if ($live -and $ready) { $script:entering = ''; if ($pg -notin 'Summary', 'Ranking') { [Motion]::Enter($ui["Page$pg"]) }; Start-PageWarm; return }
         # Zakladka przelacza sie od razu, a tresc odswieza sie zaraz po narysowaniu.
-        if ($testMode -and -not $script:navLive) { Open-Page $pg } else { [void]$b.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ foreach ($p in 'Accounts', 'Summary', 'Ranking', 'Chats', 'Settings') { if ($ui["Nav$p"].IsChecked) { Open-Page $p } }; $script:navAt = Get-Date; Start-PageWarm }) }
+        if ($testMode -and -not $script:navLive) { Open-Page $pg } else { [void]$b.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ foreach ($p in $pageNames) { if ($ui["Nav$p"].IsChecked) { Open-Page $p } }; $script:navAt = Get-Date; Start-PageWarm }) }
     })
 }
 # Buduje zakladke tylko wtedy, gdy zmienilo sie cos, co na niej widac.
@@ -2487,8 +2507,9 @@ function Get-PageKey {
     $hash = { param($o) [Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($o) }
     if ($P -eq 'Accounts') {
         $k = foreach ($a in $script:Accounts) { $s = $script:state[$a.Id]; $q = Get-Pair $a.Id; $f = New-Object IO.FileInfo((Get-PhotoPath $a.Id)); "$($a.Id)|$($a.Label)|$($s.email)|$(Format-Plan $s)|$(Get-Note $s)|$($q.Five.Percent)|$($q.Five.Left)|$($q.Seven.Percent)|$($q.Seven.Left)|$(if ($f.Exists) { $f.LastWriteTimeUtc.Ticks })" }
-        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
+        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
     }
+    if ($P -eq 'Rtk') { return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$(if ($script:rtk) { & $hash $script:rtk })|$($script:rtkErr)|$($script:rtkDo)|$(if ($ui.NavRtk.IsChecked) { [Math]::Floor((Get-Date).Ticks / 1800000000) })" }
     if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
     if ($P -eq 'Chats') { Get-ChatList }
     $k = "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:chatKey)"
@@ -2499,7 +2520,7 @@ function Get-PageKey {
 function Sync-Page {
     param([string]$P)
     $k = Get-PageKey $P; if ($script:pageKey[$P] -eq $k -and -not ($testMode -and -not $script:navLive -and $P -in 'Accounts', 'Settings')) { return }
-    if ($P -eq 'Accounts') { Update-Accounts; return }; if ($P -eq 'Settings') { Update-Settings; return }
+    if ($P -eq 'Accounts') { Update-Accounts; return }; if ($P -eq 'Settings') { Update-Settings; return }; if ($P -eq 'Rtk') { Update-Rtk; return }
     $script:pageKey[$P] = $k
     if ($P -eq 'Summary') { Update-Summary } elseif ($P -eq 'Ranking') { Update-Ranking } else { Update-Chats }
 }
@@ -2527,7 +2548,7 @@ function Step-PageWarm {
     # Strona na ekranie nie czeka, az reka zejdzie z myszy.
     if ((Step-OpenPage $cur)) { return $true }
     if (-not $testMode -and [Awake]::Idle() -lt 0.35) { return $true }
-    foreach ($p in @($cur) + @('Summary', 'Settings', 'Ranking', 'Accounts', 'Chats' | Where-Object { $_ -ne $cur })) {
+    foreach ($p in @($cur) + @('Summary', 'Settings', 'Ranking', 'Rtk', 'Accounts', 'Chats' | Where-Object { $_ -ne $cur })) {
         if ($p -eq $cur) { continue }
         if ($p -eq 'Chats' -and (-not $script:chats.Count -or $ui.Search.Text)) { continue }
         $v = $ui["Page$p"]; if ($v.Visibility -eq 'Collapsed') { $v.Visibility = 'Hidden'; $v.UpdateLayout(); return $true }
@@ -2583,6 +2604,7 @@ function Build-TrayMenu {
 . (Join-Path $Here 'dodatki.ps1')
 . (Join-Path $Here 'czaty.ps1')
 . (Join-Path $Here 'nowe.ps1')
+. (Join-Path $Here 'wiecej.ps1')
 # Okna proby nie moga wygladac jak drugie Cambio na pasku zadan.
 if ($testMode) { $win.ShowInTaskbar = $false }
 if ($testMode) { . (Join-Path (Split-Path -Parent $Here) $(if ($env:CAMBIO_DEMO) { 'tools\demo.ps1' } else { 'tools\ui-test.ps1' })); return }
@@ -2601,6 +2623,7 @@ $script:notify.Add_MouseClick({ param($s, $e) if ($e.Button -eq 'Left') { $scrip
 $hover = New-Object Windows.Threading.DispatcherTimer; $hover.Interval = [TimeSpan]::FromMilliseconds(100)
 $hover.Add_Tick({
     if ($script:showEvent.WaitOne(0)) { Show-Window }
+    if (-not $script:edgeBad) { try { Step-Edge } catch { $script:edgeBad = $true; Write-Log "BŁĄD (kolor okna): $($_.Exception.Message)" } }
     if ($script:isleOpen -and -not $ui.Isle.IsMouseOver -and -not (Test-IsleHold)) { Close-Island }
     if ($script:isleOpen -and $script:isleTab -eq 'system' -and [SysMon]::Ticks -ne $script:sysSeen -and [Windows.Input.Mouse]::LeftButton -ne 'Pressed') { $script:sysSeen = [SysMon]::Ticks; Update-IsleBody }
     if ($script:mediaFast -gt 0) { $script:mediaFast--; if (Update-Media) { Step-Island } }
@@ -2639,7 +2662,7 @@ $timer.Add_Tick({
             $ids = $(if ($sig -ne $script:procSig) { $script:procSig = $sig; @(Get-OpenIds) } else { $script:openIds })
             if ((@($ids) -join ',') -ne ($script:openIds -join ',')) { $script:openIds = $ids; $changed = $true; foreach ($id in $ids) { $script:next[$id] = (Get-Date).AddSeconds(20) } }
             if (Watch-Front ([KontaNative]::FrontProcess([int[]]@($script:openPids.Keys)))) { $changed = $true; if ($script:toastUntil -and $script:toastFor -and $script:toastFor -ne $script:usedId) { Close-Toast $false } }
-            Start-PageWarm; Step-Live; Watch-Resets; Watch-Limits; Step-Hour; Step-Theme; Step-Reminders
+            Start-PageWarm; Step-Live; Watch-Resets; Watch-Limits; Watch-Reserve; Watch-Two; Step-Hour; Step-Theme; Step-Reminders
         }
         if ($changed -or $script:tick % 60 -eq 0) { Update-Ui }
     } catch { Write-Log ('BŁĄD (timer): ' + $_.Exception.Message + ' ' + $_.InvocationInfo.PositionMessage) }

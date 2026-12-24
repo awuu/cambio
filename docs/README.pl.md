@@ -43,6 +43,12 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 **Automatyczne przełączanie** czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie. Dostaniesz też powiadomienie, gdy zużyty limit się odnowi.
 
+**Rezerwa:** odłóż 10, 20 albo 30% limitu na pilne sprawy, a Cambio ostrzeże, gdy zaczniesz ją zużywać.
+
+**Co zjadło limit?** Gdy limit 5 godzin nagle skoczy, Cambio pokaże, który czat go zużył.
+
+**Dźwięki i łączenie:** osobny dźwięk dla „skończył” i „czeka”. Kilka czatów naraz trafia do jednego powiadomienia.
+
 <a id="phone"></a>
 
 ### Panel w telefonie
@@ -97,6 +103,17 @@ Możesz ją przypiąć do krawędzi, ustawić jako pływającą albo zmniejszyć
 - **Przypomnienia:** Cambio wróci z czatem o wybranej godzinie
 - **Eksport** czatu do strony WWW albo Markdown
 - **Automatyczne foldery** według projektu
+- **Notatki:** jedno zdanie przy czacie, na przykład na czym skończyłeś
+- **Zapisane filtry:** folder, okres i wyszukiwanie jednym kliknięciem
+- **Cofnij:** 10 sekund na cofnięcie archiwizacji lub zmiany nazwy
+
+<a id="rtk"></a>
+
+### Oszczędzanie tokenów z RTK
+
+[RTK](https://github.com/rtk-ai/rtk) to osobny, darmowy program (Apache 2.0), który skraca wyniki poleceń, zanim przeczyta je Claude. Zakładka RTK pokazuje, ile tokenów zaoszczędził, dzień po dniu i dla każdego polecenia. Jeśli go nie masz, Cambio pobierze go od autorów, sprawdzi sumę kontrolną i podłączy do Claude Code. Usuniesz go jednym kliknięciem. Liczby to szacunek RTK i obejmują tylko wyniki poleceń.
+
+<div align="center"><img src="img/rtk.png" width="760" alt="Zakładka RTK"></div>
 
 <a id="themes"></a>
 
@@ -122,6 +139,9 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. 
 - **Blokada** kodem PIN lub Windows Hello, domyślnie wyłączona
 - **Bez usypiania:** komputer podłączony do prądu nie zaśnie, gdy Claude pracuje
 - **Samouczek**, który oprowadza przy pierwszym uruchomieniu
+- **Które to konto?** Pasek w kolorze konta u góry okna Claude i ostrzeżenie, gdy otwarte są dwa konta
+- **Wielkość tekstu:** trzy rozmiary
+- **Zgłoś błąd:** przygotowuje opis bez kont, e-maili, nazw czatów i folderów. Sprawdzasz go i wysyłasz samodzielnie
 
 <a id="install"></a>
 

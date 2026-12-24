@@ -1329,7 +1329,8 @@ function Set-Edit {
 function Open-Chat {
     param([string]$Id)
     if ($Id -notmatch '^local_[0-9a-f-]+$' -or -not (Test-ClaudeApp)) { return }
-    $a = Get-ActiveAccount; $link = '-- "claude://claude.ai/epitaxy/' + $Id + '"'
+    $a = $(try { Get-ChatOwner $Id } catch { Write-Log "BŁĄD (okno czatu): $($_.Exception.Message)" }); if (-not $a) { $a = Get-ActiveAccount }
+    $link = '-- "claude://claude.ai/epitaxy/' + $Id + '"'
     if ($a.Data -ne '') { $link = '--user-data-dir="' + $a.Data + '" ' + $link }
     Start-Process -FilePath (Join-Path (Get-ClaudePackage).InstallLocation 'app\Claude.exe') -ArgumentList $link
 }

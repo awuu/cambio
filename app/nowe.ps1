@@ -46,9 +46,20 @@ function Read-Live {
         try { $j = [IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { continue }
         # Plik po zamknietym programie zostaje, ale czat juz nie dziala.
         if ($Alive -notcontains [int]$j.pid) { continue }
-        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = [string]$j.name; busy = $j.status -eq 'busy'; bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
+        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = [string]$j.name; busy = $j.status -eq 'busy'; pid = [int]$j.pid; at = [long]$j.updatedAt; bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
     }
     return $out
+}
+# Dwa konta moga miec otwarte okna naraz, a lista czatow jest wspolna. Czat nalezy do okna, z ktorego dziala jego proces.
+function Get-ChatOwner {
+    param([string]$Id, $Live, $Parents, $Pids)
+    if ($null -eq $Pids) { $script:openIds = @(Get-OpenIds); $Pids = $script:openPids }
+    if (-not $Id -or $Pids.Count -lt 2) { return $null }
+    if ($null -eq $Live) { $Live = @(Read-Live) }
+    $mine = @($Live | Where-Object { $_.id -eq $Id -or $_.cli -eq $Id } | Sort-Object @{ Expression = 'busy'; Descending = $true }, @{ Expression = 'at'; Descending = $true }); if (-not $mine.Count) { return $null }
+    if ($null -eq $Parents) { $Parents = @{}; foreach ($p in ([wmisearcher]'SELECT ProcessId, ParentProcessId FROM Win32_Process').Get()) { $Parents[[int]$p.ProcessId] = [int]$p.ParentProcessId } }
+    foreach ($m in $mine) { $x = $m.pid; for ($i = 0; $i -lt 12 -and $x; $i++) { if ($Pids[$x]) { $o = $Pids[$x]; return $script:Accounts | Where-Object { $_.Id -eq $o } | Select-Object -First 1 }; $x = [int]$Parents[$x] } }
+    return $null
 }
 function Step-Live {
     $script:live = @(Read-Live); Step-Awake

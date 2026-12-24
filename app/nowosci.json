@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.2.2",
+  "date": "2026-12-24",
+  "items": [
+   [
+    "Puste okno|Gdy karta graficzna przestaje rysować okno, Cambio samo to wykrywa i rysuje dalej bez niej.",
+    "Blank window|When the graphics card stops drawing the window, Cambio notices and keeps drawing without it.",
+    "Пустое окно|Если видеокарта перестаёт рисовать окно, Cambio замечает это и рисует без неё.",
+    "空白窗口|当显卡停止绘制窗口时，Cambio 会自动发现并改用其他方式继续绘制。"
+   ],
+   [
+    "Okno na wierzchu|Kliknięcie skrótu pokazuje Cambio nad innymi oknami.",
+    "Window in front|Clicking the shortcut now brings Cambio in front of other windows.",
+    "Окно поверх других|Щелчок по ярлыку показывает Cambio поверх других окон.",
+    "窗口置前|点击快捷方式会将 Cambio 显示在其他窗口前面。"
+   ]
+  ]
+ },
+ {
   "version": "1.2.1",
   "date": "2026-12-24",
   "items": [

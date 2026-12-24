@@ -45,6 +45,31 @@ public static class KontaNative {
             WinPos(h, IntPtr.Zero, m.Work.L + (m.Work.R - m.Work.L - w) / 2, m.Work.T + (m.Work.B - m.Work.T - t) / 2, w, t, 0x14);
         }
     }
+    // Czy okno jest puste: caly srodek w jednym kolorze. Tak wyglada, gdy karta graficzna przestaje rysowac okna.
+    [DllImport("user32.dll", EntryPoint = "PrintWindow")] static extern bool WinPrint(IntPtr h, IntPtr dc, int f);
+    [DllImport("user32.dll", EntryPoint = "GetDC")] static extern IntPtr DcGet(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "ReleaseDC")] static extern int DcFree(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int w, int h);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    [DllImport("gdi32.dll")] static extern int GetPixel(IntPtr dc, int x, int y);
+    public static bool Blank(IntPtr h) {
+        RECT r; if (!WinRect(h, out r)) return false; int w = r.R - r.L, t = r.B - r.T; if (w < 200 || t < 200) return false;
+        IntPtr s = DcGet(IntPtr.Zero), d = CreateCompatibleDC(s), b = CreateCompatibleBitmap(s, w, t), o = SelectObject(d, b); bool one = false;
+        try {
+            if (WinPrint(h, d, 2)) { one = true; int c = GetPixel(d, 40, 80); for (int x = 40; x < w - 40 && one; x += 7) for (int y = 80; y < t - 40; y += 7) if (GetPixel(d, x, y) != c) { one = false; break; } }
+        } finally { SelectObject(d, o); DeleteObject(b); DeleteDC(d); DcFree(IntPtr.Zero, s); }
+        return one;
+    }
+    [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+    public static DateTime BootTime() { return DateTime.UtcNow.AddMilliseconds(-(double)GetTickCount64()); }
+    // Windows nie wpuszcza programu z tla na wierzch. Drugie uruchomienie oddaje mu to prawo, a gdy to nie wystarczy, okno wychodzi na wierzch na chwile jako "zawsze na wierzchu".
+    [DllImport("user32.dll", EntryPoint = "AllowSetForegroundWindow")] public static extern bool AllowFront(int pid);
+    [DllImport("user32.dll", EntryPoint = "SetForegroundWindow")] static extern bool FrontSet(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetForegroundWindow")] static extern IntPtr FrontGet();
+    public static void Front(IntPtr h) { FrontSet(h); if (FrontGet() == h) return; WinPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x13); WinPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x13); }
     // Czy cale okno miesci sie na jednym ekranie.
     public static bool OnScreen(IntPtr h) {
         RECT r; MON m = new MON(); m.Size = Marshal.SizeOf(m); if (!WinRect(h, out r) || !GetMonitorInfo(MonitorFromWindow(h, 2), ref m)) return true;
@@ -274,7 +299,7 @@ if (-not $testMode) {
     # Jedna instancja: drugie uruchomienie tylko pokazuje okno pierwszej.
     $created = $false
     $script:showEvent = New-Object System.Threading.EventWaitHandle($false, 'AutoReset', 'ClaudeKonta2.Show', [ref]$created)
-    if (-not $created) { [void]$script:showEvent.Set(); return }
+    if (-not $created) { [void][KontaNative]::AllowFront(-1); [void]$script:showEvent.Set(); return }
 }
 $inv = [Globalization.CultureInfo]::InvariantCulture
 
@@ -575,7 +600,7 @@ $toast.Add_SourceInitialized({ Set-Glass $toast $true 0x73302A2A })
 $ui.WinMin.Add_Click({ $win.WindowState = 'Minimized' }); $ui.WinClose.Add_Click({ $win.Close() })
 $ui.WinMax.Add_Click({ $win.WindowState = $(if ($win.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }) })
 $script:wasMin = $false
-$win.Add_StateChanged({ $ui.Root.Margin = $(if ($win.WindowState -eq 'Maximized') { '7' } else { '0' }); if ($script:wasMin -and $win.WindowState -eq 'Normal') { Set-WinCenter }; $script:wasMin = $win.WindowState -eq 'Minimized' })
+$win.Add_StateChanged({ $ui.Root.Margin = $(if ($win.WindowState -eq 'Maximized') { '7' } else { '0' }); if ($script:wasMin -and $win.WindowState -eq 'Normal') { Set-WinCenter }; $script:wasMin = $win.WindowState -eq 'Minimized'; if (-not $script:wasMin) { $script:drawAt = (Get-Date).AddSeconds(1) } })
 function Set-WinCenter { $h = (New-Object Windows.Interop.WindowInteropHelper($win)).Handle; if ($h -ne [IntPtr]::Zero -and $win.WindowState -eq 'Normal') { [KontaNative]::Center($h) } }
 function Set-FixedStyles {
 foreach ($n in 'WinMin', 'WinMax', 'WinClose') { $ui[$n].Style = $dictWin['Caption'] }
@@ -2579,7 +2604,21 @@ $win.Add_SizeChanged({ if ($testMode -and -not $script:navLive) { return }; $scr
 $ui.QuickFind.Add_MouseLeftButtonUp({ Show-Palette 'all' }); $ui.QuickSwap.Add_MouseLeftButtonUp({ Invoke-QuickSwap })
 foreach ($n in 'QuickFind', 'QuickSwap') { $ui[$n].Add_MouseEnter({ param($x, $e) $x.Opacity = 0.75 }); $ui[$n].Add_MouseLeave({ param($x, $e) $x.Opacity = 1 }) }
 # Okno otwiera sie zawsze na srodku. Zostaje na miejscu tylko wtedy, gdy juz jest otwarte i cale widoczne.
-function Show-Window { Hide-Popup; Close-Island; if ($testMode) { return }; $was = $win.IsVisible -and $win.WindowState -ne 'Minimized'; if (-not $was) { Set-WinCenter }; $win.Show(); if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }; if (-not $was -or -not [KontaNative]::OnScreen((New-Object Windows.Interop.WindowInteropHelper($win)).Handle)) { Set-WinCenter }; [void]$win.Activate(); Set-LockFocus; if ($script:boot) { [void]$ui.Cards.Children.Add((Text 'Wczytuję konta...' 13 '#9CEBEBF5' 'Normal' '4,18,0,0')) } else { Update-Ui } }
+# Karta graficzna potrafi przestac rysowac okna i zostaje puste szare tlo. Wtedy rysuje procesor, do restartu Windows.
+$script:drawPath = Join-Path $DataDir 'rysowanie.txt'; $script:drawSoft = $false; $script:drawAt = [datetime]::MaxValue
+function Set-SoftDraw { $script:drawSoft = $true; [Windows.Media.RenderOptions]::ProcessRenderMode = 'SoftwareOnly' }
+function Test-SoftDraw {
+    param([string]$Path)
+    $b = [datetime]::MinValue; if (-not (Test-Path -LiteralPath $Path) -or -not [datetime]::TryParse([IO.File]::ReadAllText($Path), [Globalization.CultureInfo]::InvariantCulture, 'RoundtripKind', [ref]$b)) { return $false }
+    return [Math]::Abs(($b - [KontaNative]::BootTime()).TotalMinutes) -lt 3
+}
+function Step-Draw {
+    if ($script:drawSoft -or (Get-Date) -lt $script:drawAt) { return }; $script:drawAt = (Get-Date).AddSeconds(60)
+    if (-not $win.IsVisible -or $win.WindowState -eq 'Minimized' -or -not [KontaNative]::Blank((New-Object Windows.Interop.WindowInteropHelper($win)).Handle)) { return }
+    Set-SoftDraw; [IO.File]::WriteAllText($script:drawPath, [KontaNative]::BootTime().ToString('o')); $win.InvalidateVisual(); Write-Log 'Puste okno: rysuję bez karty graficznej (do restartu Windows)'
+}
+if (-not $testMode -and (Test-SoftDraw $script:drawPath)) { Set-SoftDraw }
+function Show-Window { $script:drawAt = (Get-Date).AddSeconds(1); Hide-Popup; Close-Island; if ($testMode) { return }; $was = $win.IsVisible -and $win.WindowState -ne 'Minimized'; if (-not $was) { Set-WinCenter }; $win.Show(); if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }; if (-not $was -or -not [KontaNative]::OnScreen((New-Object Windows.Interop.WindowInteropHelper($win)).Handle)) { Set-WinCenter }; [void]$win.Activate(); [KontaNative]::Front((New-Object Windows.Interop.WindowInteropHelper($win)).Handle); Set-LockFocus; if ($script:boot) { [void]$ui.Cards.Children.Add((Text 'Wczytuję konta...' 13 '#9CEBEBF5' 'Normal' '4,18,0,0')) } else { Update-Ui } }
 function Hide-Popup {
     $script:popReady = $false
     if ($pop.IsVisible) { $pop.Left = -5000; $pop.Hide() }
@@ -2632,6 +2671,7 @@ $script:notify.Add_MouseClick({ param($s, $e) if ($e.Button -eq 'Left') { $scrip
 $hover = New-Object Windows.Threading.DispatcherTimer; $hover.Interval = [TimeSpan]::FromMilliseconds(100)
 $hover.Add_Tick({
     if ($script:showEvent.WaitOne(0)) { Show-Window }
+    try { Step-Draw } catch { $script:drawAt = [datetime]::MaxValue; Write-Log "BŁĄD (rysowanie okna): $($_.Exception.Message)" }
     if (-not $script:edgeBad) { try { Step-Edge } catch { $script:edgeBad = $true; Write-Log "BŁĄD (kolor okna): $($_.Exception.Message)" } }
     if ($script:isleOpen -and -not $ui.Isle.IsMouseOver -and -not (Test-IsleHold)) { Close-Island }
     if ($script:isleOpen -and $script:isleTab -eq 'system' -and [SysMon]::Ticks -ne $script:sysSeen -and [Windows.Input.Mouse]::LeftButton -ne 'Pressed') { $script:sysSeen = [SysMon]::Ticks; Update-IsleBody }

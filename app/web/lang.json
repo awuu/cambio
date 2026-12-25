@@ -1,4 +1,10 @@
 {"exact":[
+["Wszystkie konta", "All accounts", "Все аккаунты", "所有账户"],
+["Wybierz konta", "Choose accounts", "Выбрать аккаунты", "选择账户"],
+["Konta liczone do wszystkich", "Accounts counted in the total", "Аккаунты в общей сумме", "计入合计的账户"],
+["Wyłączone nie wchodzą do sumy, ale nadal obejrzysz je osobno.", "Accounts turned off are left out of the total, but you can still view them on their own.", "Отключённые не входят в сумму, но их можно посмотреть отдельно.", "关闭的账户不计入合计，但仍可单独查看。"],
+["Bez przypisanego konta", "No account assigned", "Без аккаунта", "未归属账户"],
+["Starsze tokeny. Claude nie zapisywał wtedy, które konto pracuje.", "Older tokens. Claude did not record which account was in use then.", "Старые токены. Тогда Claude не записывал, какой аккаунт работает.", "较早的 Token。当时 Claude 没有记录使用的是哪个账户。"],
 ["Gdy nie masz tego czatu przed oczami, a odpowiedź trwała ponad 10 sekund.", "When that chat is not in front of you and the answer took over 10 seconds.", "Когда этот чат не перед вами, а ответ занял больше 10 секунд.", "当你没有在看该对话，且回答超过 10 秒时。"],
 ["Nie masz jeszcze żadnych czatów.", "You have no chats yet.", "У вас пока нет чатов.", "你还没有任何对话。"],
 ["Najpierw zainstaluj Claude", "Install Claude first", "Сначала установите Claude", "请先安装 Claude"],
@@ -117,6 +123,10 @@
 ["Nie ma już tego folderu", "This folder no longer exists", "Этой папки больше нет", "该文件夹已不存在"],
 ["Został przeniesiony albo usunięty.", "It was moved or deleted.", "Она перемещена или удалена.", "它已被移动或删除。"]
 ],"patterns":[
+["^Wszystkie konta \\((\\d+) z (\\d+)\\)$", "All accounts ($1 of $2)", "Все аккаунты ($1 из $2)", "所有账户（$1/$2）"],
+["^Tylko konto: (.+)\\. Koszt to szacunek według cennika API, nie faktura\\.$", "Only account: $1. Cost is an estimate from API prices, not an invoice.", "Только аккаунт: $1. Стоимость — оценка по ценам API, не счёт.", "仅限账户：$1。费用按 API 价格估算，并非账单。"],
+["^Suma wybranych kont: (.+)\\. Koszt to szacunek według cennika API, nie faktura\\.$", "Sum of the chosen accounts: $1. Cost is an estimate from API prices, not an invoice.", "Сумма по выбранным аккаунтам: $1. Стоимость — оценка по ценам API, не счёт.", "所选账户合计：$1。费用按 API 价格估算，并非账单。"],
+["^Podział na konta jest od ([\\d.]+)\\. Starsze tokeny widać tylko we wszystkich kontach\\.$", "The split by account starts on $1. Older tokens appear only under all accounts.", "Разбивка по аккаунтам есть с $1. Более старые токены видны только во всех аккаунтах.", "按账户划分的数据从 $1 开始。更早的 Token 仅在所有账户中显示。"],
 ["^5 godzin (\\d+%|–)\\s+·\\s+Tydzień (\\d+%|–)$","5 hours $1  ·  Week $2","5 часов $1  ·  Неделя $2","5 小时 $1  ·  本周 $2"], ["^5 godzin (\\d+%)$","5 hours $1","5 часов $1","5 小时 $1"], ["^Tydzień (\\d+%)$","Week $1","Неделя $1","本周 $1"], ["^Agenci: (\\d+)$","Agents: $1","Агенты: $1","代理：$1"],["^Czaty do wznowienia: (\\d+)$","Chats to resume: $1","Чатов для возобновления: $1","待恢复的聊天：$1"],["^Wznowione czaty: (\\d+)$","Chats resumed: $1","Возобновлено чатов: $1","已恢复的聊天：$1"],["^Ruszasz rezerwę: (.+)$", "You are using the reserve: $1", "Вы тратите резерв: $1", "正在使用预留额度：$1"],
 ["^Zostało (\\d+)% limitu 5 godzin\\. Na pilne sprawy odkładasz (\\d+)%\\.$", "$1% of the 5-hour limit is left. You set aside $2% for urgent work.", "Осталось $1% лимита на 5 часов. На срочные дела вы отложили $2%.", "5 小时额度剩余 $1%。您为紧急事务预留了 $2%。"],
 ["^Zostało (\\d+)% limitu tygodniowego\\. Na pilne sprawy odkładasz (\\d+)%\\.$", "$1% of the weekly limit is left. You set aside $2% for urgent work.", "Осталось $1% недельного лимита. На срочные дела вы отложили $2%.", "每周额度剩余 $1%。您为紧急事务预留了 $2%。"],

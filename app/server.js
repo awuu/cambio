@@ -75,7 +75,7 @@ function panel() {
   return d;
 }
 // Ustawienia, ktore widac w panelu. Bez adresow i kluczy.
-const SHOWN = ['theme', 'accent', 'lang', 'autoFolder', 'hotAcc', 'hotFind', 'island', 'isleMode', 'isleChats', 'isleOff', 'clip', 'agents', 'watch', 'threshold', 'pick', 'order', 'noteReset', 'noteDone', 'notePhone', 'awake', 'webMode', 'weekBackup', 'lastBackup', 'backSend', 'weekReport', 'autoUpdate'];
+const SHOWN = ['theme', 'accent', 'lang', 'autoFolder', 'hotAcc', 'hotFind', 'island', 'isleMode', 'isleChats', 'isleOff', 'clip', 'agents', 'watch', 'threshold', 'pick', 'order', 'sumSkip', 'noteReset', 'noteDone', 'notePhone', 'awake', 'webMode', 'weekBackup', 'lastBackup', 'backSend', 'weekReport', 'autoUpdate'];
 const planName = s => ({ team: /premium|tier_1/.test(s.seatTier || '') ? 'Team Premium' : 'Team Standard', max: /20x/.test(s.tier || '') ? 'Max 20x' : 'Max 5x', pro: 'Pro', enterprise: 'Enterprise' }[s.plan] || '');
 // Zdjecie konta idzie osobno od danych, pod skrotem swojej tresci.
 function photo(id, all) {
@@ -149,9 +149,10 @@ function data() {
   });
   const c = chats(), names = new Map(c.chats.map(x => [x.id, x.title]));
   const top = Object.fromEntries(Object.entries(st.top || {}).map(([k, l]) => [k, (l || []).map(x => ({ title: names.get(x.local) || x.title, t: x.t, c: x.c, n: x.n, h: x.h }))]));
+  const share = (st.share || []).map(x => ({ title: names.get(x.local) || x.title, u: x.u }));
   const agents = (st.agents || []).filter(a => a.signedIn && on.includes(a.id)).map(a => ({ id: a.id, name: a.name, found: a.found, plan: a.plan, tokens: a.tokens, five: windowOf(a.five), seven: windowOf(a.seven) }));
   const who = cfg.name || Object.values(state).map(x => x && x.name).find(Boolean);
-  return { lang: cfg.lang || 'pl', name: who ? String(who).trim().split(/\s+/)[0].slice(0, 24) : '', accounts, agents, threshold: cfg.threshold || 90, table: (st.table || []).filter(r => r.a === 'claude' || on.includes(r.a)), top, ...c, photos, set: Object.fromEntries(SHOWN.filter(k => k in cfg).map(k => [k, cfg[k]])), version: read(path.join(__dirname, 'wersja.json'), {}).version || '', running: (st.sessions || []).filter(s => s.running).length, tokPerSec: st.tokPerSec || 0, now: Date.now() };
+  return { lang: cfg.lang || 'pl', name: who ? String(who).trim().split(/\s+/)[0].slice(0, 24) : '', accounts, agents, threshold: cfg.threshold || 90, table: (st.table || []).filter(r => r.a === 'claude' || on.includes(r.a)), top, share, since: st.since || null, ...c, photos, set: Object.fromEntries(SHOWN.filter(k => k in cfg).map(k => [k, cfg[k]])), version: read(path.join(__dirname, 'wersja.json'), {}).version || '', running: (st.sessions || []).filter(s => s.running).length, tokPerSec: st.tokPerSec || 0, now: Date.now() };
 }
 const LANG = read(path.join(__dirname, 'web', 'lang.json'), { exact: [], patterns: [] });
 function tr(t, lang) {

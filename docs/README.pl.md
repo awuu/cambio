@@ -17,7 +17,7 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="Konta"></picture><br><b>Konta</b><br><sub>Widzisz każde konto z limitem 5 godzin i tygodniowym. Przełączasz jednym kliknięciem, a czaty idą z Tobą.<br><a href="img/accounts-dark.png">Pełny rozmiar</a></sub><a id="accounts"></a></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="Podsumowanie"></picture><br><b>Podsumowanie</b><br><sub>Tokeny i koszt po cenach API: według dni, modeli i czatów. Z zapisem do PDF.<br><a href="img/summary-dark.png">Pełny rozmiar</a></sub><a id="summary"></a></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="Podsumowanie"></picture><br><b>Podsumowanie</b><br><sub>Tokeny i koszt po cenach API: według dni, modeli i czatów, dla jednego konta albo wszystkich. Z zapisem do PDF.<br><a href="img/summary-dark.png">Pełny rozmiar</a></sub><a id="summary"></a></td>
 </tr></table>
 
 <img src="img/tabs.gif" alt="Każda zakładka otwiera się od razu">

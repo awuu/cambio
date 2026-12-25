@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.5.0",
+  "date": "2026-12-25",
+  "items": [
+   [
+    "Podsumowanie dla każdego konta|Na górze Podsumowania wybierzesz jedno konto albo wszystkie, a przycisk Wybierz konta ustala, które wchodzą do sumy. Działa też w telefonie. Podział obejmuje rozmowy, przy których Claude zapisał konto; starsze widać we wszystkich kontach.",
+    "Summary for each account|At the top of the Summary, pick one account or all of them, and use Choose accounts to decide which ones count in the total. Works on your phone too. The split covers chats where Claude recorded the account; older ones appear under all accounts.",
+    "Сводка по каждому аккаунту|Вверху сводки можно выбрать один аккаунт или все, а кнопка «Выбрать аккаунты» задаёт, какие входят в сумму. Работает и в телефоне. Разбивка есть для чатов, где Claude записал аккаунт; более старые видны во всех аккаунтах.",
+    "按账户查看汇总|在汇总页顶部可选择单个账户或所有账户，“选择账户”按钮决定哪些计入合计。手机上同样可用。仅对 Claude 记录了账户的对话进行划分，更早的显示在所有账户中。"
+   ]
+  ]
+ },
+ {
   "version": "1.4.0",
   "date": "2026-12-25",
   "items": [

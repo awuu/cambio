@@ -400,9 +400,13 @@ function Start-Report {
     # Domyslnie poprzedni pelny tydzien, od poniedzialku do niedzieli.
     param([bool]$Auto)
     $t = (Get-Date).Date; $mon = $t.AddDays(-(([int]$t.DayOfWeek + 6) % 7) - 7); $sun = $mon.AddDays(6)
-    $out = Join-Path $DocDir ('Raporty\Raport {0:yyyy-MM-dd} - {1:yyyy-MM-dd}.pdf' -f $mon, $sun); $w = @{}
+    # Reczny raport dotyczy konta wybranego w Podsumowaniu, tygodniowy zawsze sumy.
+    $one = $(if (-not $Auto -and $script:accFilter -ne 'all') { $script:Accounts | Where-Object { $_.Id -eq $script:accFilter } | Select-Object -First 1 }); $skip = @($script:cfg.sumSkip)
+    $accs = $(if ($one) { @($one.Id) } elseif ($skip.Count -and $script:Accounts.Count -gt 1) { @(@(@($script:Accounts | ForEach-Object { $_.Id }) + '-') | Where-Object { $skip -notcontains $_ }) })
+    $who = @(@($script:Accounts | Where-Object { @($accs) -contains $_.Id } | ForEach-Object { $_.Label }) -join ', ', $script:cfg.name | Where-Object { $_ }) -join ' · '
+    $out = Join-Path $DocDir ('Raporty\Raport {0:yyyy-MM-dd} - {1:yyyy-MM-dd}{2}.pdf' -f $mon, $sun, $(if ($one) { ' - ' + ($one.Label -replace '[\\/:*?"<>|]', '_').TrimEnd('. ') })); $w = @{}
     foreach ($x in @(@('title', 'Raport tygodniowy'), @('tokens', 'Tokeny'), @('cost', 'Koszt według API'), @('vs', 'Zmiana'), @('active', 'Dni z użyciem'), @('daily', 'Dzień po dniu'), @('models', 'Modele'), @('model', 'Model'), @('costs', 'Koszt'), @('chats', 'Największe czaty'), @('chat', 'Czat'), @('note', 'Zmiana: tokeny w porównaniu z poprzednim tygodniem. Koszt to szacunek według cennika API, nie faktura.'))) { $w[$x[0]] = L $x[1] }
-    if (Start-Extra 'report' 'report' @{ from = $mon.ToString('yyyy-MM-dd'); to = $sun.ToString('yyyy-MM-dd'); out = $out; name = $script:cfg.name; agents = @($script:cfg.agents); color = (Get-Accent); locale = $script:pl.Name; t = $w }) { $script:reportTo = $out; $script:reportAuto = $Auto; if (-not $Auto) { Show-Sheet -Title 'Robię raport...' -Msg '' -Ok '' -Busy -Seconds 90 } }
+    if (Start-Extra 'report' 'report' @{ from = $mon.ToString('yyyy-MM-dd'); to = $sun.ToString('yyyy-MM-dd'); out = $out; name = $who; accs = $accs; agents = @($(if (-not $one) { $script:cfg.agents })); color = (Get-Accent); locale = $script:pl.Name; t = $w }) { $script:reportTo = $out; $script:reportOne = [bool]$one; $script:reportAuto = $Auto; if (-not $Auto) { Show-Sheet -Title 'Robię raport...' -Msg '' -Ok '' -Busy -Seconds 90 } }
 }
 function Test-ServerName { param([string]$H) return $H -match '^[A-Za-z0-9_][\w.-]*@[A-Za-z0-9][\w.-]*$' }
 function Get-SendRow {
@@ -443,7 +447,7 @@ function Complete-Extra {
         'export' { if ($r.ok) { Add-Toast @{ Title = 'Czat zapisany'; Msg = [IO.Path]::GetFileName($script:exportTo); Ok = 'Pokaż plik'; Action = $show; Arg = $script:exportTo; Seconds = 20 } } else { Add-Toast @{ Title = 'Nie zapisałem czatu'; Msg = $why; Red = $true } } }
         'report' {
             if (-not $script:reportAuto) { Close-Sheet }
-            if ($r.ok) { $script:cfg.lastReport = [IO.Path]::GetFileName($script:reportTo); Save-Settings; if ($script:reportAuto) { Add-Toast @{ Title = 'Raport tygodniowy gotowy'; Msg = [IO.Path]::GetFileName($script:reportTo); Ok = 'Otwórz'; Action = { param($f) Start-Process $f }; Arg = $script:reportTo; Seconds = 40 } } elseif (-not $testMode) { Start-Process $script:reportTo } }
+            if ($r.ok) { if (-not $script:reportOne) { $script:cfg.lastReport = [IO.Path]::GetFileName($script:reportTo); Save-Settings }; if ($script:reportAuto) { Add-Toast @{ Title = 'Raport tygodniowy gotowy'; Msg = [IO.Path]::GetFileName($script:reportTo); Ok = 'Otwórz'; Action = { param($f) Start-Process $f }; Arg = $script:reportTo; Seconds = 40 } } elseif (-not $testMode) { Start-Process $script:reportTo } }
             elseif (-not $script:reportAuto) { Show-Sheet -Title 'Raport się nie udał' -Msg $why -Ok 'OK' -NoCancel }
         }
         'backup' {

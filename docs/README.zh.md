@@ -17,7 +17,7 @@
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="账户"></picture><br><b>账户</b><br><sub>查看每个账户的 5 小时和每周限额。一键切换，对话随你保留。<br><a href="img/accounts-dark.png">查看原图</a></sub><a id="accounts"></a></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="汇总"></picture><br><b>汇总</b><br><sub>按天、模型和对话显示令牌数和 API 价格费用，可导出 PDF。<br><a href="img/summary-dark.png">查看原图</a></sub><a id="summary"></a></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="汇总"></picture><br><b>汇总</b><br><sub>按天、模型和对话显示令牌数和 API 价格费用，可查看单个或所有账户，可导出 PDF。<br><a href="img/summary-dark.png">查看原图</a></sub><a id="summary"></a></td>
 </tr></table>
 
 <img src="img/tabs.gif" alt="每个标签页都能立即打开">

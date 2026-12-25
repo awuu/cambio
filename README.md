@@ -17,7 +17,7 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/accounts-light.png"><img src="docs/img/accounts-dark.png" alt="Accounts"></picture><br><b>Accounts</b><br><sub>See every account with its 5-hour and weekly limit. Switch with one click, and your chats come with you.<br><a href="docs/img/accounts-dark.png">Full size</a></sub><a id="accounts"></a></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/summary-light.png"><img src="docs/img/summary-dark.png" alt="Summary"></picture><br><b>Summary</b><br><sub>Tokens and cost at API prices, by day, model and chat. Export it to PDF.<br><a href="docs/img/summary-dark.png">Full size</a></sub><a id="summary"></a></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/summary-light.png"><img src="docs/img/summary-dark.png" alt="Summary"></picture><br><b>Summary</b><br><sub>Tokens and cost at API prices, by day, model and chat, for one account or all of them. Export it to PDF.<br><a href="docs/img/summary-dark.png">Full size</a></sub><a id="summary"></a></td>
 </tr></table>
 
 <img src="docs/img/tabs.gif" alt="Every tab opens instantly">

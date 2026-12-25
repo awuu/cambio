@@ -117,7 +117,7 @@ main .row time { font-size:15px; font-weight:600; font-variant-numeric:tabular-n
 
 /* Czaty */
 .chats { display:flex; gap:10px; margin-bottom:10px; } .chats .field { flex:1; }
-.tags { display:flex; flex-wrap:wrap; gap:6px; } .tags button { display:flex; align-items:center; gap:7px; background:var(--fill); border-radius:8px; padding:5px 10px; font-size:12.5px; } .tags button[aria-pressed=true] { background:var(--fill2); } .tags svg, .chat svg { width:14px; height:14px; } .light .tags button[aria-pressed=true] { box-shadow:0 0 0 1.5px var(--accent); }
+.tags { display:flex; flex-wrap:wrap; gap:6px; } .tags button { display:flex; align-items:center; gap:7px; background:var(--fill); border-radius:8px; padding:5px 10px; font-size:12.5px; } .tags button[aria-pressed=true] { background:var(--fill2); } .tags button[data-sum][aria-pressed=false] { opacity:.45; } .tags svg, .chat svg { width:14px; height:14px; } .light .tags button[aria-pressed=true] { box-shadow:0 0 0 1.5px var(--accent); }
 .dot { width:9px; height:9px; border-radius:50%; flex:none; }
 .chat { padding:9px 16px; } .chat .n { display:flex; align-items:center; gap:7px; }
 
@@ -186,7 +186,7 @@ const AGENT = { codex: ['#3F3F46', '<path d="M5 7l5 5-5 5M12.500 17H19" fill="no
 const FAM = { opus: '#D97758', sonnet: '#5A9BD5', haiku: '#5BD68A', fable: '#A98BEB', gpt: '#4FC3C7', gemini: '#5E7CF0', inne: '#8E8E99' }, famOf = m => Object.keys(FAM).find(k => m.toLowerCase().includes(k)) || 'inne';
 const AV = ['#D97757', '#5A9BD5', '#9B72CF', '#3BA99C', '#D4A03C', '#D0648A'], MEDAL = ['#E9C46A', '#C9CDD6', '#C98B62'], TAG = { red: '#FF453A', orange: '#FF9F0A', yellow: '#FFD60A', green: '#30D158', blue: '#0A84FF', purple: '#BF5AF2' };
 const TABS = [['konta', 'Konta'], ['czaty', 'Czaty'], ['podsumowanie', 'Podsumowanie'], ['ranking', 'Ranking'], ['ustawienia', 'Ustawienia']];
-const U = { range: 'today', agent: 'all', what: 'chats', rrange: 'week', filter: 'all', tag: '', q: '', limit: 60, set: 'main', wsize: 'small', wbg: '', from: '', to: '' };
+const U = { range: 'today', agent: 'all', acc: 'all', accs: false, what: 'chats', rrange: 'week', filter: 'all', tag: '', q: '', limit: 60, set: 'main', wsize: 'small', wbg: '', from: '', to: '' };
 let D = null, tab = 'konta', push = 'none', played = '';
 const tabOf = h => ({ home: 'konta', an: 'podsumowanie', rank: 'ranking' }[h] || (TABS.some(t => t[0] === h) ? h : 'konta')); tab = tabOf(location.hash.slice(1));
 
@@ -225,7 +225,21 @@ function drawEye() { const b = $('#eye'); b.hidden = tab !== 'konta'; const t = 
 // Ile zuzyte i za ile sie odnowi, kazdy limit w swoim wierszu.
 const limRow = (t, w) => `<div class="s clip">${t} ${pct(w)}${!w || !w.resetsAtMs ? '' : '  ·  ' + (w.resetsAtMs < Date.now() ? 'odnowiony' : 'odnowi się ' + leftText(w.resetsAtMs))}</div>`;
 const rowsOf = agent => D.table.filter(r => agent === 'all' || r.a === agent);
-function perDay(agent) { const t = {}, c = {}, f = {}; for (const r of rowsOf(agent)) { t[r.d] = (t[r.d] || 0) + r.t; if (r.c != null) c[r.d] = (c[r.d] || 0) + r.c; const k = famOf(r.m), x = f[r.d] || (f[r.d] = {}); x[k] = (x[k] || 0) + r.t; } return { t, c, f }; }
+// Podsumowanie: jedno konto albo wszystkie bez wylaczonych. Wybor zostaje w tym telefonie, na poczatku jest taki jak w komputerze.
+const skipped = () => { let l = null; try { l = JSON.parse(localStorage.getItem('sumskip')); } catch (e) { } return Array.isArray(l) ? l : [].concat((D.set || {}).sumSkip || []); };
+const split = () => !!D.since && D.accounts.length > 1, inSum = u => U.acc === 'all' ? !split() || !skipped().includes(u || '-') : u === U.acc;
+const sumRows = () => rowsOf(U.agent).filter(r => r.a === 'claude' ? inSum(r.u) : U.acc === 'all');
+function sumChats(k) {
+  if (U.acc === 'all' && (!split() || !skipped().length)) return D.top[k] || []; const i = ['today', 'week', 'month', 'total'].indexOf(k);
+  return (D.share || []).map(x => { let t = 0; const h = Array(14).fill(0); for (const [u, v] of Object.entries(x.u)) if (inSum(u)) { t += v.t[i]; v.h.forEach((y, j) => { h[j] += y; }); } return { title: x.title, t, h }; }).filter(x => x.t).sort((a, b) => b.t - a.t);
+}
+function accBar() {
+  if (!split()) { U.acc = 'all'; return ''; } if (U.acc !== 'all' && !D.accounts.some(a => a.id === U.acc)) U.acc = 'all';
+  const n = D.accounts.filter(a => !skipped().includes(a.id)).length, all = D.accounts.length, chip = (id, h) => `<button data-sum="${esc(id)}" aria-pressed="${!skipped().includes(id)}">${h}</button>`;
+  return `<div class="tools">${seg('acc', [['all', `<span>${n < all ? `Wszystkie konta (${n} z ${all})` : 'Wszystkie konta'}</span>`], ...D.accounts.map(a => [esc(a.id), `<span data-raw>${esc(nameOf(a))}</span>`])], U.acc)}<button class="btn" id="accs" aria-expanded="${U.accs}">Wybierz konta</button></div>`
+    + (U.accs ? `<div class="card" style="margin-bottom:14px"><h3>Konta liczone do wszystkich</h3><div class="tags" style="margin:10px 0 0">${D.accounts.map(a => chip(a.id, `<i class="dot" style="background:${colorOf(a)}"></i><span data-raw>${esc(nameOf(a))}</span>`)).join('')}${D.table.some(r => r.a === 'claude' && !r.u) ? chip('-', '<span>Bez przypisanego konta</span>') : ''}</div></div>` : '');
+}
+function perDay(agent, rows) { const t = {}, c = {}, f = {}; for (const r of rows || rowsOf(agent)) { t[r.d] = (t[r.d] || 0) + r.t; if (r.c != null) c[r.d] = (c[r.d] || 0) + r.c; const k = famOf(r.m), x = f[r.d] || (f[r.d] = {}); x[k] = (x[k] || 0) + r.t; } return { t, c, f }; }
 function streak(t) { let n = 0, d = now(); if (!t[key(d)]) d = plus(d, -1); while (t[key(d)]) { n++; d = plus(d, -1); } return n; }
 function heat(t, weeks, size) {
   const e = now(), from = plus(e, -((e.getDay() + 6) % 7) - 7 * (weeks - 1)), top = Math.max(1, ...Object.values(t)); let h = '';
@@ -259,12 +273,12 @@ const views = {
     <div class="tags">${Object.keys(TAG).filter(k => used.has(k)).map(k => chip('c:' + k, `<i class="dot" style="background:${TAG[k]}"></i>`)).join('')}${(D.folders || []).map(f => chip('f:' + f.id, `${ico('folder', TAG[f.color] || 'inherit')}<span data-raw>${esc(f.name)}</span><span class="x">${n[f.id] || 0}</span>`)).join('')}${rem ? chip('rem', `${ico('bell')}<span>Przypomnienia</span><span class="x">${rem}</span>`) : ''}</div><div id="list">${chatList()}</div>`;
   },
   podsumowanie() {
-    const td = now(), all = perDay(U.agent), keys = Object.keys(all.t).sort(), g = D.agents.filter(a => a.found !== false);
+    const bar0 = accBar(), td = now(), all = perDay('', sumRows()), keys = Object.keys(all.t).sort(), g = D.agents.filter(a => a.found !== false);
     let a = td, b = td; if (U.range === '7') a = plus(td, -6); if (U.range === '30') a = plus(td, -29); if (U.range === 'all') a = keys.length ? day(keys[0]) : td; if (U.range === 'custom') { U.from = U.from || key(plus(td, -60)); U.to = U.to || key(td); a = day(U.from); b = day(U.to); }
-    const head = `<div class="tools">${seg('range', [['today', 'Dzisiaj'], ['7', '7 dni'], ['30', '30 dni'], ['all', 'Wszystko'], ['custom', 'Zakres dat']], U.range)}${g.length ? seg('agent', [['all', 'Wszystkie'], ['claude', 'Claude'], ...g.map(x => [x.id, esc(x.name)])], U.agent) : ''}${U.range === 'custom' ? `<span style="display:flex;gap:8px"><input class="field" type="date" id="from" aria-label="Od" value="${U.from}"><input class="field" type="date" id="to" aria-label="Do" value="${U.to}"></span>` : ''}</div>`;
+    const head = bar0 + `<div class="tools">${seg('range', [['today', 'Dzisiaj'], ['7', '7 dni'], ['30', '30 dni'], ['all', 'Wszystko'], ['custom', 'Zakres dat']], U.range)}${g.length ? seg('agent', [['all', 'Wszystkie'], ['claude', 'Claude'], ...g.map(x => [x.id, esc(x.name)])], U.acc === 'all' ? U.agent : 'claude') : ''}${U.range === 'custom' ? `<span style="display:flex;gap:8px"><input class="field" type="date" id="from" aria-label="Od" value="${U.from}"><input class="field" type="date" id="to" aria-label="Do" value="${U.to}"></span>` : ''}</div>`;
     if (!(a <= b)) return head + '<p class="s">Data początkowa jest późniejsza niż końcowa.</p>';
     const ka = key(a), kb = key(b), m = {}; let sT = 0, sC = 0, noT = 0;
-    for (const r of rowsOf(U.agent)) if (r.d >= ka && r.d <= kb) { const x = m[r.m] || (m[r.m] = { m: r.m, t: 0, c: null }); x.t += r.t; if (r.c != null) x.c = (x.c || 0) + r.c; }
+    for (const r of sumRows()) if (r.d >= ka && r.d <= kb) { const x = m[r.m] || (m[r.m] = { m: r.m, t: 0, c: null }); x.t += r.t; if (r.c != null) x.c = (x.c || 0) + r.c; }
     const ml = Object.values(m).sort((x, y) => y.t - x.t); for (const x of ml) { sT += x.t; sC += x.c || 0; if (x.c == null) noT += x.t; } const noCost = ml.length && ml.every(x => x.c == null);
     const n = gapDays(a, b) + 1; let prev = 0; if (n <= 400) for (let i = 1; i <= n; i++) prev += all.t[key(plus(a, -i))] || 0; const df = prev ? Math.round(100 * (sT - prev) / prev) : 0;
     const cmp = U.range === 'today' ? ['Wczoraj: ' + fmt(prev)] : prev ? df >= 0 ? [`O ${df}% więcej niż poprzednio`, 'var(--more)'] : [`O ${-df}% mniej niż poprzednio`, 'var(--good)'] : [' '];
@@ -283,11 +297,11 @@ const views = {
     // Modele i najwieksze czaty
     const bf = {}; for (const x of ml) bf[famOf(x.m)] = (bf[famOf(x.m)] || 0) + x.t; const parts = Object.entries(bf).filter(x => x[1]).sort((x, y) => y[1] - x[1]); let at = 0;
     const R = 49.5, L = 2 * Math.PI * R, arcs = parts.map(([f, v]) => { const w = L * v / sT, s = `<circle cx="56" cy="56" r="${R}" stroke="${FAM[f]}" stroke-dasharray="${Math.max(.5, w - (parts.length > 1 ? 2 : 0))} ${L}" stroke-dashoffset="${-at}" data-tip="${esc(tr(f) + ': ' + fmt(v))}"/>`; at += w; return s; }).join('');
-    const none = '<p class="s" style="margin-top:8px">Brak zużycia w tym okresie.</p>', ok = U.agent === 'all' || U.agent === 'claude', top = ok ? (D.top[{ today: 'today', 7: 'week', 30: 'month' }[U.range] || 'total'] || []).slice(0, 5) : [], ever = U.range === 'all' || U.range === 'custom';
+    const none = '<p class="s" style="margin-top:8px">Brak zużycia w tym okresie.</p>', ok = U.agent === 'all' || U.agent === 'claude', top = ok ? sumChats({ today: 'today', 7: 'week', 30: 'month' }[U.range] || 'total').slice(0, 5) : [], ever = U.range === 'all' || U.range === 'custom';
     const models = ml.length ? `<div class="models"><div class="donut"><svg viewBox="0 0 112 112" fill="none" stroke-width="13" style="transform:rotate(-90deg);display:block"><circle cx="56" cy="56" r="${R}" stroke="var(--track)"/>${arcs}</svg><div><span class="big">${Math.round(100 * parts[0][1] / sT)}%</span><span class="s">${parts[0][0]}</span></div></div><div>${ml.slice(0, 5).map(x => `<div class="ml"><span class="clip" data-raw>${esc(x.m)}</span><span class="num">${fmt(x.t)}</span><span class="s num r">${cost(x.c)}</span>${bar(100 * x.t / sT, FAM[famOf(x.m)])}</div>`).join('')}</div></div>` : none;
     const size = phone() ? 16 : 21, weeks = Math.max(12, Math.min(80, Math.floor((wide() - 36) / size)));
     return head + tiles + chart + `<div class="two"><div class="card in1" style="--n:5"><h3>Modele</h3>${models}</div><div class="card in1" style="--n:6"><h3 style="margin-bottom:4px">${ever ? 'Największe czaty od początku' : 'Największe czaty'}</h3>${top.map((x, i) => `<div class="top"><span class="pos${i < 3 ? ' m' : ''}"${i < 3 ? ` style="background:${MEDAL[i]}"` : ''}>${i + 1}</span><span class="clip" data-raw>${esc(x.title)}</span>${x.h ? spark(x.h, i < 3 ? MEDAL[i] : 'var(--t3)', 18) : '<span class="spark"></span>'}<b class="num r" style="font-weight:600">${fmt(x.t)}</b></div>`).join('') || (ok ? none : '<p class="s" style="margin-top:8px">Lista czatów jest tylko dla Claude.</p>')}</div></div>
-    <div class="card gap in1" style="--n:7"><div class="note" style="margin-bottom:10px;flex-wrap:wrap;gap:2px 14px"><h3>Aktywność, ostatnie tygodnie: ${weeks}</h3><span class="s">Dni z Claude: ${keys.length}</span></div>${heat(all.t, weeks, size)}</div><p class="x" style="margin-top:14px"><span>Koszt to szacunek według cennika API, nie faktura.</span></p>`;
+    <div class="card gap in1" style="--n:7"><div class="note" style="margin-bottom:10px;flex-wrap:wrap;gap:2px 14px"><h3>Aktywność, ostatnie tygodnie: ${weeks}</h3><span class="s">Dni z Claude: ${keys.length}</span></div>${heat(all.t, weeks, size)}</div><p class="x" style="margin-top:14px"><span>Koszt to szacunek według cennika API, nie faktura.</span>${U.acc === 'all' ? '' : ` <span>Podział na konta jest od ${dmy(day(D.since))}. Starsze tokeny widać tylko we wszystkich kontach.</span>`}</p>`;
   },
   ranking() {
     const td = now(), from = { today: key(td), week: key(plus(td, -6)), month: key(td).slice(0, 7) + '-01', total: '' }[U.rrange]; let l;
@@ -384,7 +398,7 @@ function draw() {
   const t = D.table.filter(r => r.d === key(now())); $('#today').textContent = [tr(`Dziś ${fmt(t.reduce((s, r) => s + r.t, 0))} tokenów`), usd(t.reduce((s, r) => s + (r.c || 0), 0))].join('\n'); $('#today').dataset.raw = 1;
   $('#title').textContent = TABS.find(x => x[0] === tab)[1]; $('#title').src = null; for (const n of $('#title').childNodes) n.src = n.data;
   // Przy pisaniu odswieza sie sama lista, zeby pole nie tracilo kursora. Ruch tylko po zmianie widoku.
-  const f = document.activeElement; if (f && f.id === 'q' && tab === 'czaty') $('#list').innerHTML = chatList(); else if (!(f && f.type === 'date')) { const at = $$('.seg').map(x => x.scrollLeft), k = [tab, U.range, U.agent, U.what, U.rrange, U.from, U.to].join(); $('#view').classList.toggle('play', k !== played); const same = k === played; played = k; $('#view').innerHTML = views[tab](); $$('.seg').forEach((x, i) => { x.scrollLeft = at[i] || 0; if (!same) { const b = x.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft + b.offsetWidth > x.clientWidth + x.scrollLeft) x.scrollLeft = b.offsetLeft - 20; } }); }
+  const f = document.activeElement; if (f && f.id === 'q' && tab === 'czaty') $('#list').innerHTML = chatList(); else if (!(f && f.type === 'date')) { const at = $$('.seg').map(x => x.scrollLeft), k = [tab, U.range, U.agent, U.acc, U.what, U.rrange, U.from, U.to].join(); $('#view').classList.toggle('play', k !== played); const same = k === played; played = k; $('#view').innerHTML = views[tab](); $$('.seg').forEach((x, i) => { x.scrollLeft = at[i] || 0; if (!same) { const b = x.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft + b.offsetWidth > x.clientWidth + x.scrollLeft) x.scrollLeft = b.offsetLeft - 20; } }); }
   drawEye(); trAll(document.body); drawLive();
 }
 const go = t => { tab = t; history.replaceState(null, '', '#' + t); scrollTo(0, 0); $('main').scrollTop = 0; draw(); };
@@ -487,6 +501,10 @@ document.addEventListener('click', e => {
   else if (b.id === 'eye') { HIDE = !HIDE; try { localStorage.setItem('hide', HIDE ? '1' : '0'); } catch (e) { } draw(); }
   else if (/^bell/.test(b.id)) bell(b); else if (b.id === 'wcopy') copyCode();
   else if (b.dataset.tag) { U.tag = U.tag === b.dataset.tag ? '' : b.dataset.tag; U.limit = 60; draw(); }
+  else if (b.id === 'accs') { U.accs = !U.accs; draw(); }
+  else if (b.dataset.sum) { const ids = D.accounts.map(a => a.id).concat('-'), id = b.dataset.sum, l = skipped().filter(x => ids.includes(x)), n = l.includes(id) ? l.filter(x => x !== id) : l.concat(id); if (n.length < ids.length) { try { localStorage.setItem('sumskip', JSON.stringify(n)); } catch (e) { } U.acc = 'all'; draw(); } }
+  else if (s === 'acc') { U.acc = b.dataset.v; if (U.acc !== 'all') U.agent = 'all'; draw(); }
+  else if (s === 'agent') { U.agent = b.dataset.v; if (U.agent !== 'claude') U.acc = 'all'; draw(); }
   else if (s === 'wbg') { const v = b.dataset.v; U.wbg = ''; if (v === 'photo' && !(LOOK && LOOK.photo)) { U.wbg = 'photo'; draw(); } else setLook({ bg: v }); }
   else if (s === 'wdim') setLook({ dim: Number(b.dataset.v) }); else if (b.dataset.bar) setLook({ bar: b.dataset.bar });
   else if (s) { U[s] = b.dataset.v; U.limit = 60; draw(); }

@@ -17,7 +17,7 @@
 
 <table><tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/accounts-light.png"><img src="img/accounts-dark.png" alt="Аккаунты"></picture><br><b>Аккаунты</b><br><sub>Каждый аккаунт с лимитом на 5 часов и на неделю. Переключение одним кликом, чаты остаются с вами.<br><a href="img/accounts-dark.png">Полный размер</a></sub><a id="accounts"></a></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="Сводка"></picture><br><b>Сводка</b><br><sub>Токены и стоимость по ценам API: по дням, моделям и чатам. Экспорт в PDF.<br><a href="img/summary-dark.png">Полный размер</a></sub><a id="summary"></a></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="img/summary-light.png"><img src="img/summary-dark.png" alt="Сводка"></picture><br><b>Сводка</b><br><sub>Токены и стоимость по ценам API: по дням, моделям и чатам, для одного аккаунта или всех. Экспорт в PDF.<br><a href="img/summary-dark.png">Полный размер</a></sub><a id="summary"></a></td>
 </tr></table>
 
 <img src="img/tabs.gif" alt="Каждая вкладка открывается сразу">

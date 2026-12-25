@@ -306,7 +306,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; pick = 'free'; order = @(); hide = $false; noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; pick = 'free'; order = @(); hide = $false; sumSkip = @(); noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
@@ -477,6 +477,10 @@ $mainXaml = @"
       </ScrollViewer>
       <ScrollViewer x:Name="PageSummary" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><StackPanel Margin="34,0,34,24">
         <DockPanel><Button x:Name="ReportBtn" DockPanel.Dock="Right" Content="Raport PDF" VerticalAlignment="Center"/><TextBlock Text="Podsumowanie" Style="{DynamicResource Title}"/></DockPanel>
+        <StackPanel x:Name="AccRow" Orientation="Horizontal" Margin="0,16,0,-6" Visibility="Collapsed">
+          <Border Background="#14FFFFFF" CornerRadius="9" Padding="2"><StackPanel x:Name="AccSeg" Orientation="Horizontal"/></Border>
+          <Button x:Name="AccPick" Content="Wybierz konta" VerticalAlignment="Center" Margin="12,0,0,0"/>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
           <Border Background="#14FFFFFF" CornerRadius="9" Padding="2"><StackPanel x:Name="Ranges" Orientation="Horizontal"/></Border>
           <Border Background="#14FFFFFF" CornerRadius="9" Padding="2" Margin="12,0,0,0"><StackPanel x:Name="AgentSeg" Orientation="Horizontal"/></Border>
@@ -605,7 +609,7 @@ function Set-WinCenter { $h = (New-Object Windows.Interop.WindowInteropHelper($w
 function Set-FixedStyles {
 foreach ($n in 'WinMin', 'WinMax', 'WinClose') { $ui[$n].Style = $dictWin['Caption'] }
 foreach ($n in 'NavAccounts', 'NavSummary', 'NavRanking', 'NavChats', 'NavRtk', 'NavSettings') { $ui[$n].Style = $dictWin['Nav'] }
-foreach ($n in 'DlgCancel', 'AddAccount', 'ReportBtn') { $ui[$n].Style = $dictWin['Btn'] }; $ui.TNo.Style = $dict['Btn']
+foreach ($n in 'DlgCancel', 'AddAccount', 'ReportBtn', 'AccPick') { $ui[$n].Style = $dictWin['Btn'] }; $ui.TNo.Style = $dict['Btn']
 foreach ($n in 'DlgOk', 'ApplyEdits') { $ui[$n].Style = $dictWin['Primary'] }; $ui.TYes.Style = $dict['Primary']
 }
 Set-FixedStyles
@@ -1135,7 +1139,7 @@ function Get-SummaryRange {
         'today' { return @($today, $today) }
         '7' { return @($today.AddDays(-6), $today) }
         '30' { return @($today.AddDays(-29), $today) }
-        'all' { $d = @($script:stats.table | Where-Object { $_ -and ($script:agentFilter -eq 'all' -or $_.a -eq $script:agentFilter) -and ($_.a -eq 'claude' -or @($script:cfg.agents) -contains $_.a) } | ForEach-Object { $_.d } | Sort-Object | Select-Object -First 1); return @($(if ($d.Count) { [datetime]$d[0] } else { $today }), $today) }
+        'all' { $d = @(Get-SumTable | ForEach-Object { $_.d } | Sort-Object | Select-Object -First 1); return @($(if ($d.Count) { [datetime]$d[0] } else { $today }), $today) }
         default {
             $d = @()
             foreach ($t in $ui.From.Text, $ui.To.Text) { $v = [datetime]::MinValue; if (-not [datetime]::TryParseExact($t.Trim(), 'dd.MM.yyyy', $inv, 'None', [ref]$v)) { return $null }; $d += $v }
@@ -1143,10 +1147,47 @@ function Get-SummaryRange {
         }
     }
 }
-function Get-SummaryRows {
-    param($Range, [string]$Agent = 'all')
-    $a = $Range[0].ToString('yyyy-MM-dd'); $b = $Range[1].ToString('yyyy-MM-dd'); $h = @{}
+# Konta w Podsumowaniu: jedno albo wszystkie bez wylaczonych. Znak - to tokeny, przy ktorych Claude nie zapisal konta.
+$script:accFilter = 'all'
+function Get-SumTable {
+    $acc = $script:accFilter; $ag = $script:agentFilter; $skip = @($script:cfg.sumSkip); $on = @($script:cfg.agents)
     foreach ($r in @($script:stats.table)) {
+        if (-not $r -or ($ag -ne 'all' -and $r.a -ne $ag)) { continue }
+        if ($r.a -ne 'claude') { if ($acc -eq 'all' -and $on -contains $r.a) { $r }; continue }
+        $u = $(if ($r.u) { [string]$r.u } else { '-' }); if ($(if ($acc -eq 'all') { $skip -notcontains $u } else { $u -eq $acc })) { $r }
+    }
+}
+function Get-SumChats {
+    param([string]$Key)
+    if ($script:agentFilter -notin 'all', 'claude') { return }
+    $acc = $script:accFilter; $skip = @($script:cfg.sumSkip); if ($acc -eq 'all' -and -not $skip.Count) { return $script:stats.top.$Key | Select-Object -First 5 }
+    $i = [array]::IndexOf(@('today', 'week', 'month', 'total'), $Key)
+    $l = foreach ($x in @($script:stats.share)) {
+        if (-not $x) { continue }; $t = 0.0; $h = New-Object 'double[]' 14
+        foreach ($p in $x.u.PSObject.Properties) { $u = $(if ($p.Name) { $p.Name } else { '-' }); if ($(if ($acc -eq 'all') { $skip -contains $u } else { $u -ne $acc })) { continue }; $t += $p.Value.t[$i]; for ($k = 0; $k -lt 14; $k++) { $h[$k] += $p.Value.h[$k] } }
+        if ($t) { [pscustomobject]@{ local = $x.local; title = $x.title; t = $t; h = $h } }
+    }
+    return $l | Sort-Object t -Descending | Select-Object -First 5
+}
+function Set-SumSkip {
+    param([string]$Id, [bool]$On)
+    $all = @($script:Accounts | ForEach-Object { $_.Id }) + '-'; $s = @(@($script:cfg.sumSkip) | Where-Object { $_ -ne $Id -and $all -contains $_ }); if (-not $On) { $s += $Id }
+    if ($s.Count -ge $all.Count) { return $false }; $script:cfg.sumSkip = $s; $script:accFilter = 'all'; Save-Settings; Update-Summary; return $true
+}
+function Show-SumPick {
+    $row = { param($id, $name, $sub, $dot)
+        $n = Text '' 13.5 '#F4F4F5'; $n.Text = $name; $p = @($n); if ($sub) { $p += Wrap $sub 12 '#9CEBEBF5' '0,3,20,0' }; $s = Stack $p; $s.VerticalAlignment = 'Center'
+        $t = New-Toggle (@($script:cfg.sumSkip) -notcontains $id) { param($c, $e) if (-not (Set-SumSkip $c.Tag ([bool]$c.IsChecked))) { $c.IsChecked = $true } }; $t.Tag = $id; $t.VerticalAlignment = 'Center'
+        Row $(if ($dot) { $dot.VerticalAlignment = 'Center'; Columns @($dot, $s) @('Auto', '*') } else { $s }) $t '16,12,16,12' }
+    $rows = @(foreach ($a in $script:Accounts) { & $row $a.Id (Get-ShownName $a) '' (New-Dot (Get-AccountColor $a) 10 '0,0,12,0') })
+    if (@($script:stats.table | Where-Object { $_ -and $_.a -eq 'claude' -and -not $_.u } | Select-Object -First 1).Count) { $rows += & $row '-' (L 'Bez przypisanego konta') 'Starsze tokeny. Claude nie zapisywał wtedy, które konto pracuje.' $null }
+    Show-Panel 'Konta liczone do wszystkich' 'Wyłączone nie wchodzą do sumy, ale nadal obejrzysz je osobno.' (New-Group $rows '0') 520 'sumacc'
+}
+$ui.AccPick.Add_Click({ Show-SumPick })
+function Get-SummaryRows {
+    param($Range, [string]$Agent = 'all', $Table = $script:stats.table)
+    $a = $Range[0].ToString('yyyy-MM-dd'); $b = $Range[1].ToString('yyyy-MM-dd'); $h = @{}
+    foreach ($r in @($Table)) {
         if (-not $r -or ($Agent -ne 'all' -and $r.a -ne $Agent) -or ($r.a -ne 'claude' -and @($script:cfg.agents) -notcontains $r.a) -or $r.d -lt $a -or $r.d -gt $b) { continue }
         if (-not $h[$r.m]) { $h[$r.m] = [pscustomobject]@{ Agent = $r.a; Model = $r.m; Tokens = 0.0; Cost = $null } }
         $h[$r.m].Tokens += $r.t; if ($null -ne $r.c) { $h[$r.m].Cost += $r.c }
@@ -1220,20 +1261,27 @@ function New-HomeMap {
 function Update-Summary { Build-Page 'Summary' { Build-Summary } }
 function Build-Summary {
     Fill-Segments $ui.Ranges @(@('Dzisiaj', 'today'), @('7 dni', '7'), @('30 dni', '30'), @('Wszystko', 'all'), @('Zakres dat', 'custom')) $script:range { param($b, $e) $script:range = $b.Tag; Update-Summary }
-    Fill-Segments $ui.AgentSeg (Get-AgentOptions) $script:agentFilter { param($b, $e) $script:agentFilter = $b.Tag; Update-Summary }
+    # Bez podzialu w danych (pierwsze liczenie po aktualizacji) i przy jednym koncie nie ma czego wybierac.
+    $many = $script:Accounts.Count -gt 1 -and $script:stats -and $script:stats.since; if (-not $many -or ($script:accFilter -ne 'all' -and @($script:Accounts | ForEach-Object { $_.Id }) -notcontains $script:accFilter)) { $script:accFilter = 'all' }
+    $ui.AccRow.Visibility = $(if ($many) { 'Visible' } else { 'Collapsed' }); $skip = @(@($script:cfg.sumSkip) | Where-Object { $many }); $in = @($script:Accounts | Where-Object { $skip -notcontains $_.Id })
+    if ($many) {
+        Fill-Segments $ui.AccSeg (@(, @($(if ($in.Count -lt $script:Accounts.Count) { "Wszystkie konta ($($in.Count) z $($script:Accounts.Count))" } else { 'Wszystkie konta' }), 'all')) + @($script:Accounts | ForEach-Object { , @('', $_.Id) })) $script:accFilter { param($b, $e) $script:accFilter = $b.Tag; if ($script:accFilter -ne 'all') { $script:agentFilter = 'all' }; Update-Summary }
+        for ($i = 0; $i -lt $script:Accounts.Count; $i++) { $ui.AccSeg.Children[$i + 1].Content = Get-ShownName $script:Accounts[$i] }
+    }
+    Fill-Segments $ui.AgentSeg (Get-AgentOptions) $(if ($script:accFilter -eq 'all') { $script:agentFilter } else { 'claude' }) { param($b, $e) $script:agentFilter = $b.Tag; if ($b.Tag -ne 'claude') { $script:accFilter = 'all' }; Update-Summary }
     $ui.RangeBox.Visibility = $(if ($script:range -eq 'custom') { 'Visible' } else { 'Collapsed' })
     if (-not $ui.From.Text) { $ui.From.Text = (Get-Date).AddDays(-60).ToString('dd.MM.yyyy'); $ui.To.Text = (Get-Date).ToString('dd.MM.yyyy') }
     $body = $ui.SumBody; $body.Children.Clear(); $script:counting = @(); $range = Get-SummaryRange; $today = (Get-Date).Date
     if (-not $range -or $range[0] -gt $range[1]) { [void]$body.Children.Add((Text 'Wpisz daty w formacie 01.12.2026' 13 '#F2C08A')); return }
     if (-not $script:stats) { [void]$body.Children.Add((Text 'Liczę statystyki, to potrwa do minuty...' 13 '#9CEBEBF5')); return }
     # Ruch po wejsciu na strone i po zmianie zakresu, nie przy kazdym odswiezeniu.
-    $key = "$($script:range)|$($script:agentFilter)|$($range[0])|$($range[1])"; $play = ($ui.PageSummary.IsVisible -or $script:quiet) -and (-not $testMode -or $script:animTest); $script:still = $script:quiet -or ($key -eq $script:sumKey -and $script:entering -ne 'Summary'); if ($ui.PageSummary.IsVisible -or $script:quiet) { $script:sumKey = $key }
-    $rows = @(Get-SummaryRows $range $script:agentFilter); $sumT = [double]($rows | Measure-Object Tokens -Sum).Sum; $sumC = [double]($rows | Measure-Object Cost -Sum).Sum
+    $table = @(Get-SumTable); $key = "$($script:range)|$($script:agentFilter)|$($script:accFilter)|$($skip -join ',')|$($range[0])|$($range[1])"; $play = ($ui.PageSummary.IsVisible -or $script:quiet) -and (-not $testMode -or $script:animTest); $script:still = $script:quiet -or ($key -eq $script:sumKey -and $script:entering -ne 'Summary'); if ($ui.PageSummary.IsVisible -or $script:quiet) { $script:sumKey = $key }
+    $rows = @(Get-SummaryRows $range 'all' $table); $sumT = [double]($rows | Measure-Object Tokens -Sum).Sum; $sumC = [double]($rows | Measure-Object Cost -Sum).Sum
     # Antigravity nie podaje podzialu tokenow, wiec jego kosztu nie da sie policzyc. Brak ceny to nie zero.
     $free = @($rows | Where-Object { $null -eq $_.Cost }); $freeT = [double]($free | Measure-Object Tokens -Sum).Sum; $noCost = $rows.Count -and $free.Count -eq $rows.Count
     $costSub = $(if ($noCost) { 'Brak ceny dla tych modeli' } elseif ($freeT) { "Bez ceny: $(Fmt $freeT) tokenów" } else { "Średnio $(Usd ($sumC / (($range[1] - $range[0]).Days + 1))) dziennie" })
     $per = @{}; $fam = @{}; $cost = @{}
-    foreach ($r in @($script:stats.table)) { if (-not $r -or ($script:agentFilter -ne 'all' -and $r.a -ne $script:agentFilter) -or ($r.a -ne 'claude' -and @($script:cfg.agents) -notcontains $r.a)) { continue }; $per[$r.d] += [double]$r.t; if ($null -ne $r.c) { $cost[$r.d] += [double]$r.c }; $f = Get-Family $r.m; if (-not $fam[$r.d]) { $fam[$r.d] = @{} }; $fam[$r.d][$f] += [double]$r.t }
+    foreach ($r in $table) { $per[$r.d] += [double]$r.t; if ($null -ne $r.c) { $cost[$r.d] += [double]$r.c }; $f = Get-Family $r.m; if (-not $fam[$r.d]) { $fam[$r.d] = @{} }; $fam[$r.d][$f] += [double]$r.t }
 
     # --- cztery kafle
     $n = ($range[1] - $range[0]).Days + 1; $prev = 0.0; for ($i = 1; $i -le $n -and $n -le 400; $i++) { $prev += [double]$per[$range[0].AddDays(-$i).ToString('yyyy-MM-dd')] }
@@ -1290,7 +1338,7 @@ function Build-Summary {
         $ml = Columns @($dn, $ml) @('134', '*')
     }
     $ml = Stack @((Text 'Modele' 12.5 '#F5F5F7' 'SemiBold' '0,0,0,8'), $ml)
-    $tk = $(if ($script:range -eq 'today') { 'today' } elseif ($script:range -eq '7') { 'week' } elseif ($script:range -eq '30') { 'month' } else { 'all' }); $top = @($(if ($script:agentFilter -in 'all', 'claude') { $script:stats.top.$(if ($tk -eq 'all') { 'total' } else { $tk }) }) | Where-Object { $_ } | Select-Object -First 5)
+    $tk = $(if ($script:range -eq 'today') { 'today' } elseif ($script:range -eq '7') { 'week' } elseif ($script:range -eq '30') { 'month' } else { 'all' }); $top = @(Get-SumChats $(if ($tk -eq 'all') { 'total' } else { $tk }) | Where-Object { $_ })
     $cl = Stack @((Text $(if ($tk -eq 'all') { 'Największe czaty od początku' } else { 'Największe czaty' }) 12.5 '#F5F5F7' 'SemiBold' '0,0,0,4')); $i = 0
     foreach ($t in $top) {
         $i++; $nm = Text '' 13; $nm.Text = Get-ChatTitle $t.local $t.title; $mc = $(if ($i -le 3) { ('#E9C46A', '#C9CDD6', '#C98B62')[$i - 1] } else { '#2EFFFFFF' }); $no = Text "$i" 11 '#EBEBF5' 'Bold' '0' 'Center'; $no.VerticalAlignment = 'Center'; if ($i -le 3) { $no.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#1C1C1E') }; $cup = Box $no $mc 10 '0'; $cup.Width = 20; $cup.Height = 20; $cup.HorizontalAlignment = 'Left'
@@ -1306,7 +1354,8 @@ function Build-Summary {
     # Kafelek jest zawsze kwadratem 21x21. Szerokosc okna decyduje, ile tygodni widac.
     $weeks = [Math]::Max(20, [Math]::Min(80, [int][Math]::Floor(($(if ($ui.PageSummary.ActualWidth -gt 200) { $ui.PageSummary.ActualWidth } else { 926 }) - 112) / 21))); $map = New-HeatMap $per $weeks; $script:heatMap = $map
     [void]$body.Children.Add((New-Card (Stack @((Row (Text "Aktywność, ostatnie tygodnie: $weeks" 12.5 '#F5F5F7' 'SemiBold') (Text "Dni z Claude: $($per.Count)" 12 '#9CEBEBF5') '0,0,0,10'), $map)) '16,13'))
-    $ui.SumNote.Text = L "Suma wszystkich podłączonych kont: $(@($script:Accounts | ForEach-Object { $_.Label }) -join ', '). Koszt to szacunek według cennika API, nie faktura."
+    $end = 'Koszt to szacunek według cennika API, nie faktura.'; $one = $script:Accounts | Where-Object { $_.Id -eq $script:accFilter } | Select-Object -First 1; $names = { param($l) @($l | ForEach-Object { Get-ShownName $_ }) -join ', ' }
+    $ui.SumNote.Text = L $(if ($one) { "Tylko konto: $(& $names $one). $end`nPodział na konta jest od $(([datetime]$script:stats.since).ToString('dd.MM.yyyy')). Starsze tokeny widać tylko we wszystkich kontach." } elseif ($skip.Count) { "Suma wybranych kont: $(if ($in.Count) { & $names $in } else { '–' }). $end" } else { "Suma wszystkich podłączonych kont: $(& $names $script:Accounts). $end" })
 }
 $ui.PageSummary.Add_SizeChanged({ param($x, $e) if ($e.WidthChanged -and $ui.NavSummary.IsChecked -and -not $testMode) { [void]$x.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ Sync-Page 'Summary' }) } })
 $ui.ReportBtn.Add_Click({ Start-Report $false })
@@ -2607,7 +2656,7 @@ function Get-PageKey {
     if ($P -eq 'Chats') { Get-ChatList }
     $k = "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:chatKey)"
     if ($P -ne 'Chats') { $k += "|$([Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($script:stats))|$(@($script:cfg.agents) -join ',')|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')" }
-    if ($P -eq 'Summary') { $k += "|$($script:range)|$($script:agentFilter)|$($ui.From.Text)|$($ui.To.Text)|$([int][Math]::Floor($ui.PageSummary.ActualWidth / 21))" } elseif ($P -eq 'Ranking') { $k += "|$($script:rankWhat)|$($script:rankRange)" }
+    if ($P -eq 'Summary') { $k += "|$($script:range)|$($script:agentFilter)|$($script:accFilter)|$(@($script:cfg.sumSkip) -join ',')|$($script:cfg.hide)|$($ui.From.Text)|$($ui.To.Text)|$([int][Math]::Floor($ui.PageSummary.ActualWidth / 21))" } elseif ($P -eq 'Ranking') { $k += "|$($script:rankWhat)|$($script:rankRange)" }
     return $k
 }
 function Sync-Page {

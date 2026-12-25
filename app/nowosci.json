@@ -1,5 +1,29 @@
 [
  {
+  "version": "1.3.0",
+  "date": "2026-12-25",
+  "items": [
+   [
+    "Pracujące czaty na zakładce Konta i w telefonie|Pod używanym kontem widać, które czaty teraz pracują, od jak dawna i co robią. Widać też liczbę agentów.",
+    "Working chats in Accounts and on your phone|Under the account in use you see which chats are working, for how long and what they are doing. It also counts the agents.",
+    "Работающие чаты на вкладке «Аккаунты» и в телефоне|Под используемым аккаунтом видно, какие чаты сейчас работают, как долго и что делают. Видно и число агентов.",
+    "账户页和手机上显示工作中的聊天|在正在使用的账户下方，可以看到哪些聊天正在工作、已工作多久、在做什么，还会显示代理数量。"
+   ],
+   [
+    "Praca po przełączeniu konta|Cambio zamyka Claude normalnie, dzięki czemu Claude może sam wrócić do przerwanych czatów. Jeśli któryś nie wróci, zobaczysz listę.",
+    "Work after switching accounts|Cambio now closes Claude the normal way, so Claude can return to interrupted chats by itself. If one does not come back, you get a list.",
+    "Работа после смены аккаунта|Cambio закрывает Claude обычным способом, и Claude может сам вернуться к прерванным чатам. Если какой-то не вернётся, вы увидите список.",
+    "切换账户后的工作|Cambio 现在会正常关闭 Claude，让它能自动回到被中断的聊天。如果有聊天没有恢复，你会看到列表。"
+   ],
+   [
+    "Płynne wyszukiwanie|Okno nie zacina się podczas pisania w wyszukiwarce czatów.",
+    "Smooth search|The window no longer freezes while you type in the chat search.",
+    "Плавный поиск|Окно больше не зависает, когда вы печатаете в поиске чатов.",
+    "流畅搜索|在聊天搜索框中输入时，窗口不再卡顿。"
+   ]
+  ]
+ },
+ {
   "version": "1.2.3",
   "date": "2026-12-25",
   "items": [

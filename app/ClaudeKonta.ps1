@@ -110,9 +110,52 @@ function Add-Code {
     } catch { Write-Log "Kod z pliku: $($_.Exception.Message)" }
     Add-Type -TypeDefinition $Source @a
 }
+# Procesy Claude prosto z systemu. Zapytanie WMI trwa dziesiatki razy dluzej i zatrzymywaloby okno.
+Add-Code @'
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
+public class ClaudeProc { public int ProcessId; public string ExecutablePath, CommandLine; }
+public static class ClaudeProcs {
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int c, IntPtr p, int n, out int r);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int a, bool i, int id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr h, int f, StringBuilder b, ref int n);
+    static string Line(IntPtr h) {
+        int n; NtQueryInformationProcess(h, 60, IntPtr.Zero, 0, out n); if (n <= 0 || n > 1 << 20) return null;
+        IntPtr m = Marshal.AllocHGlobal(n);
+        try { if (NtQueryInformationProcess(h, 60, m, n, out n) != 0) return null; int len = (ushort)Marshal.ReadInt16(m); IntPtr s = Marshal.ReadIntPtr(m, IntPtr.Size); return s == IntPtr.Zero ? "" : Marshal.PtrToStringUni(s, len / 2); } finally { Marshal.FreeHGlobal(m); }
+    }
+    public static ClaudeProc[] Get() {
+        List<ClaudeProc> l = new List<ClaudeProc>();
+        foreach (Process p in Process.GetProcessesByName("claude")) using (p) {
+            IntPtr h = OpenProcess(0x1000, false, p.Id); if (h == IntPtr.Zero) continue;
+            try {
+                StringBuilder b = new StringBuilder(2048); int n = 2048; if (!QueryFullProcessImageNameW(h, 0, b, ref n)) continue;
+                ClaudeProc c = new ClaudeProc(); c.ProcessId = p.Id; c.ExecutablePath = b.ToString(); c.CommandLine = Line(h);
+                if (c.CommandLine == null && c.ExecutablePath.IndexOf("\\WindowsApps\\Claude_", StringComparison.OrdinalIgnoreCase) >= 0) { bool gone = true; try { gone = p.HasExited; } catch (Exception) { } if (!gone) throw new Exception("cmd"); continue; }
+                l.Add(c);
+            } finally { CloseHandle(h); }
+        }
+        return l.ToArray();
+    }
+    // To samo, co wysyla Windows przy aktualizacji programu: Claude zamyka sie normalnie, zapisuje przerwane czaty i wraca do nich po starcie.
+    delegate bool Each(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr p);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder b, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+    public static int AskQuit(int pid, string cls) {
+        List<IntPtr> w = new List<IntPtr>();
+        EnumWindows(delegate(IntPtr h, IntPtr p) { uint o; GetWindowThreadProcessId(h, out o); if (o == pid) { StringBuilder b = new StringBuilder(200); GetClassNameW(h, b, 200); if (b.ToString().StartsWith(cls)) w.Add(h); } return true; }, IntPtr.Zero);
+        IntPtr r, close = new IntPtr(1);
+        foreach (IntPtr h in w) SendMessageTimeoutW(h, 0x11, IntPtr.Zero, close, 2, 3000, out r);
+        foreach (IntPtr h in w) SendMessageTimeoutW(h, 0x16, new IntPtr(1), close, 2, 3000, out r);
+        return w.Count;
+    }
+}
+'@
 function Get-MainProcesses {
-    $list = @()
-    foreach ($p in ([wmisearcher]"SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name='Claude.exe'").Get()) {
+    $list = @(); $all = $(try { [ClaudeProcs]::Get() } catch { ([wmisearcher]"SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name='Claude.exe'").Get() })
+    foreach ($p in $all) {
         if (-not $p.ExecutablePath -or $p.ExecutablePath -notmatch '\\WindowsApps\\Claude_') { continue }
         if (-not $p.CommandLine -or $p.CommandLine -match '--type=') { continue }
         $dir = ''
@@ -145,9 +188,14 @@ function Stop-Account {
             if ([int]$p.ParentProcessId -eq $fam[$i] -and $keep -notcontains [int]$p.ProcessId -and -not $fam.Contains([int]$p.ProcessId)) { $fam.Add([int]$p.ProcessId) }
         }
     }
-    $proc = Get-Process -Id $Main.ProcessId -ErrorAction SilentlyContinue
-    if ($proc) { try { [void]$proc.CloseMainWindow(); [void]$proc.WaitForExit(2000) } catch { } }
-    foreach ($id in $fam) { try { Stop-Process -Id $id -Force -ErrorAction Stop } catch { } }
+    $proc = Get-Process -Id $Main.ProcessId -ErrorAction SilentlyContinue; $since = Get-Date
+    if ($proc) {
+        # Najpierw normalne zamkniecie. Sila zostaje na wypadek, gdyby Claude nie odpowiadal.
+        $ok = $false; try { if ([ClaudeProcs]::AskQuit($proc.Id, 'Chrome_WidgetWin_')) { $ok = $proc.WaitForExit(15000) } } catch { }
+        if ($ok) { Write-Log 'Claude zamknął się normalnie.'; Start-Sleep -Milliseconds 1500 } else { Write-Log 'Claude nie zamknął się sam, zamykam siłą.'; try { [void]$proc.CloseMainWindow(); [void]$proc.WaitForExit(2000) } catch { } }
+    }
+    # Po czekaniu Windows mogl oddac ten sam numer innemu programowi, wiec zamykam tylko procesy sprzed zamykania.
+    foreach ($id in $fam) { try { $x = Get-Process -Id $id -ErrorAction Stop; if ($x.StartTime -lt $since) { Stop-Process -Id $id -Force -ErrorAction Stop } } catch { } }
     $until = (Get-Date).AddSeconds(8)
     while ((Get-Date) -lt $until) {
         if (-not (Get-Process -Id $Main.ProcessId -ErrorAction SilentlyContinue)) { return }

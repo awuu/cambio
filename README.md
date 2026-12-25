@@ -43,6 +43,8 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 **Automatic switching** waits until Claude stops writing and gives you 20 seconds to cancel. You also get a notification when a used-up limit resets.
 
+**Interrupted work:** when you switch while Claude is writing, Cambio closes it the normal way, so Claude can pick the work up again on the other account. If a chat does not come back within two minutes, Cambio shows it so you can open it with one click.
+
 **Reserve:** set 10, 20 or 30% of the limit aside for urgent work, and Cambio warns you when you start using it.
 
 **What used my limit?** When the 5-hour limit jumps, Cambio shows which chat caused it.
@@ -57,6 +59,7 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 The same accounts, limits, charts, ranking and chat list on your phone. Add it to the home screen and it opens like an app. It is view only, so nobody can switch or change anything from it.
 
+- **Working now:** see which chats are working, for how long, what they are doing and how many agents help. A chat that waits for you is marked. The same list is on the Accounts page on your computer.
 - **On your home Wi-Fi:** Settings → Panel and phone → This network, then scan the QR code. No server needed.
 - **From anywhere:** run it on your own server with Docker. See [app/docker/README.md](app/docker/README.md).
 - **Notifications on your phone:** your server sends one when a limit runs low, and when Claude finishes or waits and nobody has been at the computer for a minute. They need the server version with HTTPS.

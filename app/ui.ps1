@@ -1024,7 +1024,7 @@ function New-MiniLimit {
     param([string]$Label, $w)
     $b = Bar $(if ($w) { $w.Percent } else { 0 }) $(if ($w) { Color-For $w.Percent } else { '#D97757' }) 4 '0,6,0,0'
     $s = Stack @((Row (Text $Label 11.5 '#9CEBEBF5') (Text (Pct $w) 11.5 '#F5F5F7' 'SemiBold')), $b) -Margin '0,0,18,0'; $s.Width = 92; $s.VerticalAlignment = 'Center'
-    if ($w -and $w.Left) { $s.ToolTip = L ('Odnowi się ' + $w.Left) }
+    if ($w -and $w.Left) { $s.ToolTip = L $(if ($w.Left -eq 'odnowiony') { 'Limit odnowiony' } else { 'Odnowi się ' + $w.Left }) }
     return $s
 }
 function Get-Sub { param($Account) $s = $script:state[$Account.Id]; if ($s -and $s.email) { return (@($s.email, (Format-Plan $s)) | Where-Object { $_ }) -join '  ·  ' }; return 'Niezalogowane' }
@@ -1054,7 +1054,7 @@ function New-AccountFocus {
     $side = { param($Label, $w, $Kind)
         $n = Text (Pct $w) 34 '#FFFFFF' 'SemiBold' '0,0,0,0' 'Center'; $n.FontFamily = 'Segoe UI Variable Display, Segoe UI'
         $b = Bar $(if ($w) { $w.Percent } else { 0 }) $(if ($w -and $w.Percent -ge 85) { '#FF5A4F' } else { $c }) 6 '0,8,0,0'; $b = Add-ReserveMark $b; $b.Width = 170; $b.HorizontalAlignment = 'Center'
-        $x = Stack @((Text $Label 12.5 '#B3EBEBF5' 'Normal' '0' 'Center'), $n, $b, (Text $(if (-not $w) { 'Brak odczytu limitu' } elseif ($w.Left) { "Odnowi się $($w.Left)" } else { ' ' }) 12 '#80EBEBF5' 'Normal' '0,8,0,0' 'Center')); $x.VerticalAlignment = 'Center'; $x }
+        $x = Stack @((Text $Label 12.5 '#B3EBEBF5' 'Normal' '0' 'Center'), $n, $b, (Text $(if (-not $w) { 'Brak odczytu limitu' } elseif ($w.Left) { $(if ($w.Left -eq 'odnowiony') { 'Limit odnowiony' } else { "Odnowi się $($w.Left)" }) } else { ' ' }) 12 '#80EBEBF5' 'Normal' '0,8,0,0' 'Center')); $x.VerticalAlignment = 'Center'; $x }
     $ring = Ring 88 5.5 $(if ($null -ne $u) { $u } else { 0 }) $null $(if ($u -ge 85) { '#FF5A4F' } else { $c }); $av = New-AvatarButton $a 68; $av.HorizontalAlignment = 'Center'; [void]$ring.Children.Add($av); $ring.HorizontalAlignment = 'Center'
     $nm = New-NameLabel $a 18; $nm.HorizontalAlignment = 'Center'; $nm.Margin = '0,6,0,0'
     $plan = Format-Plan $s; $sub = Text $(if ($s -and $s.email) { $s.email } else { 'Niezalogowane' }) 12 '#9CEBEBF5' 'Normal' '0,2,0,0' 'Center'
@@ -1062,8 +1062,9 @@ function New-AccountFocus {
     $mid = Stack @($ring, $nm, $sub, $go)
     $g = New-Object Windows.Controls.Grid; [void]$g.Children.Add((Columns @((& $side '5 godzin' $p.Five 'five'), $mid, (& $side 'Tydzień' $p.Seven 'seven')) @('*', '270', '*')))
     $dot = New-Object Windows.Shapes.Ellipse; $dot.Width = 7; $dot.Height = 7; $dot.Margin = '0,1,7,0'; $dot.Fill = Brush $(if ($isOpen) { '#5BD68A' } else { '#73EBEBF5' })
-    $st = Stack -H @($dot, (Text $(if ($isOpen) { 'Używane teraz' } else { 'Claude jest zamknięty' }) 12 '#B3EBEBF5')); $st.HorizontalAlignment = 'Left'; $st.VerticalAlignment = 'Top'; [void]$g.Children.Add($st)
+    $st = Stack -H @($dot, (Text $(if ($isOpen) { 'Używane teraz' } else { 'Claude jest zamknięty' }) 12 '#B3EBEBF5')); if ($isOpen -and -not $script:work.Count) { $st = Stack @($st, (Text 'Żaden czat teraz nie pracuje' 11.5 '#80EBEBF5' 'Normal' '14,1,0,0')) }; $st.HorizontalAlignment = 'Left'; $st.VerticalAlignment = 'Top'; [void]$g.Children.Add($st)
     $end = Stack -H @($(if ($plan) { Text $plan 12 '#80EBEBF5' }), (New-RemoveButton $a)); $end.HorizontalAlignment = 'Right'; $end.VerticalAlignment = 'Top'; [void]$g.Children.Add($end)
+    if ($script:work.Count) { $g = Stack @($g, (New-WorkList)) } else { $script:workRows = @() }
     $card = New-Card $g '18,13,18,13'; $card.Margin = '0,16,0,0'; [void]$ui.Cards.Children.Add($card)
     $note = Get-Note $s; if ($note) { [void]$ui.Cards.Children.Add((Text $note 11.5 '#73EBEBF5' 'Normal' '4,8,0,0')) }; $sp = New-SpikeLine $a.Id; if ($sp) { [void]$ui.Cards.Children.Add($sp) }
     $rows = @(foreach ($o in $script:Accounts) {
@@ -1456,9 +1457,12 @@ function Update-Chats {
     if ($special) { if ($script:remOn) { Add-Remote } elseif ($script:simOn) { Add-Similar } else { Add-Clean }; return }
     $show = @{}; $limit = [Math]::Min($script:chatLimit, $list.Count); for ($i = 0; $i -lt $limit; $i++) { $show[[string]$list[$i].id] = $true }
     if ($script:chatTag -like 'f:*' -and -not $q) { $fo = $script:tags.folders | Where-Object { "f:$($_.id)" -eq $script:chatTag } | Select-Object -First 1; if ($fo) { $b = Btn 'Oś czasu' 'Btn' $fo { param($x, $e) $k = "f:$($x.Tag.id)"; Show-Timeline @($script:chatAll | Where-Object { $_.tags -contains $k }) $x.Tag.name }; $b.HorizontalAlignment = 'Left'; $b.Margin = '0,14,0,4'; $script:lineBtn = $b; $kids.Insert(0, $b) } }
+    # Nowy wiersz kosztuje kilkanascie ms, a odsloniety kilka. Przy pisaniu dochodzi ich po trochu, a reszta zaraz potem (Step-Grow).
+    $new = $(if ($SearchOnly) { 9 } else { 100000 }); $script:growLeft = 0
     foreach ($g in $script:board) {
         $any = $false
         foreach ($it in $g.Items) {
+            if ($show[$it.Id] -and (-not $it.Row -or $it.El.Visibility -ne 'Visible')) { if ($new -gt 0) { $new -= $(if ($it.Row) { 1 } else { 2 }) } else { $show.Remove($it.Id); $script:growLeft++ } }
             if ($show[$it.Id]) { if (-not $it.Row) { Add-BoardRow $it }; $it.Line.Visibility = $(if ($any) { 'Visible' } else { 'Collapsed' }); if ($it.El.Visibility -ne 'Visible') { $it.El.Visibility = 'Visible' }; $any = $true }
             elseif ($it.El.Visibility -ne 'Collapsed') { $it.El.Visibility = 'Collapsed' }
         }
@@ -1496,9 +1500,13 @@ function Start-ChatLoad {
 }
 # Lista zmienia sie dopiero po krotkiej przerwie w pisaniu.
 $script:searchTimer = New-Object Windows.Threading.DispatcherTimer; $script:searchTimer.Interval = [TimeSpan]::FromMilliseconds(140)
-$script:searchTimer.Add_Tick({ $script:searchTimer.Stop(); $script:chatLimit = 25; Update-Chats -SearchOnly })
-$ui.Search.Add_TextChanged({ $ui.SearchHint.Visibility = $(if ($ui.Search.Text) { 'Collapsed' } else { 'Visible' }); $script:searchTimer.Stop(); $script:searchTimer.Start() })
-$ui.ApplyEdits.Add_Click({ Show-Sheet -Title 'Uruchomić Claude ponownie?' -Msg 'Okno Claude się zamknie i otworzy na tym samym koncie z zapisanymi zmianami. Trwająca odpowiedź zostanie przerwana.' -Ok 'Uruchom ponownie' -Action { Start-Switch (Get-ActiveAccount) $false $true } })
+$script:searchTimer.Add_Tick({ $script:searchTimer.Stop(); $script:chatLimit = 25; Update-Chats -SearchOnly; if ($script:growLeft) { $script:growTimer.Start() } })
+$script:growLeft = 0; $script:growTimer = New-Object Windows.Threading.DispatcherTimer([Windows.Threading.DispatcherPriority]::Background); $script:growTimer.Interval = [TimeSpan]::FromMilliseconds(60)
+function Step-Grow { if ($script:growLeft) { Update-Chats -SearchOnly }; return $script:growLeft -gt 0 }
+$script:growTimer.Add_Tick({ if ($script:searchTimer.IsEnabled -or -not (Step-Grow)) { $script:growTimer.Stop() } })
+$script:typedAt = [datetime]::MinValue
+$ui.Search.Add_TextChanged({ $script:typedAt = Get-Date; $script:growTimer.Stop(); $ui.SearchHint.Visibility = $(if ($ui.Search.Text) { 'Collapsed' } else { 'Visible' }); $script:searchTimer.Stop(); $script:searchTimer.Start() })
+$ui.ApplyEdits.Add_Click({ Show-Sheet -Title 'Uruchomić Claude ponownie?' -Msg 'Okno Claude się zamknie i otworzy na tym samym koncie z zapisanymi zmianami. Do przerwanej pracy Claude powinien wrócić sam.' -Ok 'Uruchom ponownie' -Action { Start-Switch (Get-ActiveAccount) $false $true } })
 
 # ============================================================ Ustawienia (strona)
 
@@ -2143,14 +2151,38 @@ function Update-Ui {
 
 # ============================================================ Zadania w tle
 
+# Uruchomienie procesu potrafi trwac sekundy (sprawdza go antywirus), wiec dzieje sie poza watkiem okna.
+Add-Code @'
+using System; using System.Diagnostics; using System.IO; using System.Threading;
+public class BackJob {
+    Process p; volatile bool done, kill; int code = -1; readonly object gate = new object();
+    public bool HasExited { get { return done; } } public int ExitCode { get { return code; } }
+    public BackJob(string exe, string args, string file, bool low) {
+        Thread t = new Thread(delegate() {
+            try {
+                ProcessStartInfo s = new ProcessStartInfo(exe, args); s.UseShellExecute = false; s.CreateNoWindow = true; s.RedirectStandardOutput = true;
+                using (FileStream f = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) {
+                    Process x = Process.Start(s); lock (gate) { p = x; if (kill) End(); }
+                    if (low) try { x.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { }
+                    x.StandardOutput.BaseStream.CopyTo(f); x.WaitForExit(); code = x.ExitCode;
+                }
+            } catch (Exception) { } finally { done = true; }
+        }); t.IsBackground = true; t.Start();
+    }
+    void End() { try { p.Kill(); } catch (Exception) { } }
+    public void Kill() { lock (gate) { kill = true; if (p != null) End(); } }
+}
+'@
 function Start-Job2 {
     param([string]$Key, [string]$Exe, [string[]]$ArgList)
     if ($script:jobs[$Key]) { return }
     $out = Join-Path $DataDir ($(if ($testMode) { "job-test$($env:CAMBIO_TEST)-" } else { 'job-' }) + ($Key -replace '[^\w-]', '_') + '.out')
+    $low = $Key -match '^(stats|chats|links|limits|backup|report|similar|timeline|compare|summary|update)'
+    if ($Key -match '^(stats|chats|limits|links|text|similar|preview|summary|report|export|timeline|compare|spike|rtk$|battery|phone)') { $script:jobs[$Key] = @{ Proc = (New-Object BackJob($Exe, ($ArgList -join ' '), $out, $low)); Out = $out; Started = Get-Date }; return }
     $p = Start-Process -FilePath $Exe -ArgumentList $ArgList -WindowStyle Hidden -PassThru -RedirectStandardOutput $out
     $null = $p.Handle   # bez tego ExitCode bywa pusty
     # Praca w tle ustepuje oknu. Przelaczanie kont zostaje bez zmian, bo Claude odziedziczylby nizszy priorytet.
-    if ($Key -match '^(stats|chats|links|limits|backup|report|similar|timeline|compare|summary|update)') { try { $p.PriorityClass = 'BelowNormal' } catch { } }
+    if ($low) { try { $p.PriorityClass = 'BelowNormal' } catch { } }
     $script:jobs[$Key] = @{ Proc = $p; Out = $out; Started = Get-Date }
 }
 function Complete-Limits {
@@ -2187,7 +2219,7 @@ function Invoke-Jobs {
     foreach ($key in @($script:jobs.Keys)) {
         $job = $script:jobs[$key]
         if (-not $job.Proc.HasExited) { if (((Get-Date) - $job.Started).TotalSeconds -gt $(if ($key -eq 'stats') { 900 } elseif ($key -in 'backup', 'restore') { 3600 } else { 180 })) { try { $job.Proc.Kill() } catch { } }; continue }
-        $script:jobs.Remove($key)
+        $script:jobs.Remove($key); $jobSw = [Diagnostics.Stopwatch]::StartNew()
         $txt = ''; try { $txt = [IO.File]::ReadAllText($job.Out) } catch { }
         try {
         if ($key -like 'limits:*') { Complete-Limits $key.Substring(7) $txt; $changed = $true }
@@ -2205,6 +2237,7 @@ function Invoke-Jobs {
         elseif ($key -eq 'web-on') { Complete-WebPanel $txt }
         elseif ($key -eq 'switch') { Complete-Switch $job.Proc.ExitCode; $changed = $true }
         } catch { Write-Log "BŁĄD (zadanie $key): $($_.Exception.Message)"; if ($script:busyUntil) { Close-Sheet } }
+        if ($jobSw.ElapsedMilliseconds -gt 700) { Write-Log "Wolno: zadanie $(($key -split ':')[0]), $($jobSw.ElapsedMilliseconds) ms" }
     }
     foreach ($a in $script:Accounts) {
         if (-not $script:next[$a.Id] -or (Get-Date) -ge $script:next[$a.Id]) {
@@ -2326,6 +2359,7 @@ function Start-Switch {
         $script:signKeep = @(Get-OpenIds) -contains $Account.Id
         Show-Sheet -Title 'Otwieram okno logowania' -Msg 'Claude działa dalej, niczego nie zamykam.' -Ok 'OK' -Busy
     } else { Show-Sheet -Title "Otwieram: $($Account.Label)" -Msg $(if (@(Get-OpenIds).Count) { 'Zamykam Claude, przenoszę czaty, nazwy i przypięcia, otwieram konto...' } else { 'Uzupełniam czaty i otwieram konto...' }) -Ok 'OK' -Busy }
+    $script:resume = $null; $script:wasBusy = @(if (-not $ForSignIn) { try { Get-BusyChats } catch { } })
     Remove-Item -LiteralPath (Join-Path $DataDir 'switch-error.txt') -ErrorAction SilentlyContinue
     $script:switchSignIn = $ForSignIn; $script:switchTo = $Account
     $al = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $SelfPath + '"'), '-Switch', ('"' + $Account.Id + '"'))
@@ -2378,7 +2412,7 @@ function Complete-Switch {
     } elseif ($script:switchSignIn) {
         $s = $script:state[$script:switchTo.Id]; $old = $(if ($s) { $s.email }); $script:awaiting = @{ Id = $script:switchTo.Id; Old = $old }
         $script:mailSeq = [Quick]::GetClipboardSequenceNumber(); Show-MailSheet
-    } else { $ui.Overlay.Visibility = 'Collapsed'; $win.Hide() }
+    } else { $ui.Overlay.Visibility = 'Collapsed'; $win.Hide(); Start-Resume }
     if ($ui.NavChats.IsChecked) { Start-ChatLoad }
 }
 function Request-Switch {
@@ -2393,7 +2427,7 @@ function Request-Switch {
         $win.Hide(); return
     }
     if (@($script:openIds | Where-Object { $_ -ne $Account.Id }).Count -and (Test-Busy)) {
-        Show-Window; Show-Sheet -Title 'Claude właśnie pracuje' -Msg 'Przełączenie przerwie trwającą odpowiedź. Czaty zostają.' -Ok 'Przełącz mimo to' -Arg $Account -Action { param($a) Start-Switch $a $false }
+        Show-Window; Show-Sheet -Title 'Claude właśnie pracuje' -Msg 'Claude przerwie pracę, a po otwarciu konta powinien sam do niej wrócić. Cambio sprawdzi, czy wróciły wszystkie czaty.' -Ok 'Przełącz mimo to' -Arg $Account -Action { param($a) Start-Switch $a $false }
     } else { Start-Switch $Account $false }
 }
 function Test-Label { param([string]$Name, [string]$Except) $n = $Name.Trim(); return ($n -and $n.Length -le 24 -and $n -notmatch '[\\/:*?"<>|]' -and -not @($script:Accounts | Where-Object { $_.Id -ne $Except -and $_.Label -ieq $n }).Count) }
@@ -2541,7 +2575,7 @@ function Get-PageKey {
     $hash = { param($o) [Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($o) }
     if ($P -eq 'Accounts') {
         $k = foreach ($a in $script:Accounts) { $s = $script:state[$a.Id]; $q = Get-Pair $a.Id; $f = New-Object IO.FileInfo((Get-PhotoPath $a.Id)); "$($a.Id)|$($a.Label)|$($s.email)|$(Format-Plan $s)|$(Get-Note $s)|$($q.Five.Percent)|$($q.Five.Left)|$($q.Seven.Percent)|$($q.Seven.Left)|$(if ($f.Exists) { $f.LastWriteTimeUtc.Ticks })" }
-        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
+        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$($script:workKey)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
     }
     if ($P -eq 'Rtk') { return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:rtk.installed)|$($script:rtk.ours)|$($script:rtk.hook)|$($script:rtk.version)|$($script:rtk.saved)|$($script:rtk.count)|$($script:rtkRange)|$($ui.RtkFrom.Text)|$($ui.RtkTo.Text)|$($script:rtkErr)|$($script:rtkDo)|$(if ($ui.NavRtk.IsChecked) { [Math]::Floor((Get-Date).Ticks / 1800000000) })" }
     if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
@@ -2701,21 +2735,26 @@ $timer.Add_Tick({
         Step-MailLink; Watch-Turns; Step-ToastQueue; Step-PhoneNotes; Step-Hello; Step-Lock
         if ((Step-Clipboard) -and $script:isleOpen -and $script:isleTab -eq 'clip') { Update-IsleBody }
         if ($script:noteDirty -and ((Get-Date) - $script:noteDirty).TotalSeconds -gt 0.8) { Save-Notes; if ($script:noteInfo) { $script:noteInfo.Text = L 'Zapisano' } }
-        $changed = Invoke-Jobs
+        # W trakcie pisania okno nie robi nic innego. Zalegle odswiezenia nadrabia zaraz potem.
+        if ($script:tick % 10 -eq 0) { $script:dueTen = $true }; if ($script:tick % 60 -eq 0) { $script:dueAll = $true }
+        if (((Get-Date) - $script:typedAt).TotalSeconds -lt 1.5) { return }
+        $lap = 'okna'; $lapAt = $sw.ElapsedMilliseconds; $changed = Invoke-Jobs; if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'zadania' }; $lapAt = $sw.ElapsedMilliseconds
         if ($isle.IsVisible -and (Get-Date) -gt $script:mediaHold -and (Update-Media)) { $changed = $true }
-        if ($script:isleOpen) { Update-MediaBar }
+        if ($script:isleOpen) { Update-MediaBar }; if ($script:workRows.Count -and $win.IsVisible -and $ui.NavAccounts.IsChecked) { Step-WorkTime }
         if ($script:sizeWait -and [FolderSize]::Full -ge 0) { $script:sizeWait = $false; if ($ui.NavSettings.IsChecked -and $script:setTab -eq 'safe') { Update-Settings } }
         if ($script:clock -and -not $script:isleOpen) { $script:clock.Text = (Get-Date).ToString('HH:mm') }
-        if ($script:tick % 10 -eq 0) {
-            $sig = (@(Get-Process -Name claude -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Sort-Object) -join ',')
+        if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'muzyka' }; $lapAt = $sw.ElapsedMilliseconds
+        if ($script:dueTen) {
+            $script:dueTen = $false; $sig = (@(Get-Process -Name claude -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Sort-Object) -join ',')
             $ids = $(if ($sig -ne $script:procSig) { $script:procSig = $sig; @(Get-OpenIds) } else { $script:openIds })
             if ((@($ids) -join ',') -ne ($script:openIds -join ',')) { $script:openIds = $ids; $changed = $true; foreach ($id in $ids) { $script:next[$id] = (Get-Date).AddSeconds(20) } }
             if (Watch-Front ([KontaNative]::FrontProcess([int[]]@($script:openPids.Keys)))) { $changed = $true; if ($script:toastUntil -and $script:toastFor -and $script:toastFor -ne $script:usedId) { Close-Toast $false } }
             Start-PageWarm; Step-Live; Watch-Resets; Watch-Limits; Watch-Reserve; Watch-Two; Step-Hour; Step-Theme; Step-Reminders
         }
-        if ($changed -or $script:tick % 60 -eq 0) { Update-Ui }
+        if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'procesy' }; $lapAt = $sw.ElapsedMilliseconds
+        if ($changed -or $script:dueAll) { $script:dueAll = $false; Update-Ui }; if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'strona' }
     } catch { Write-Log ('BŁĄD (timer): ' + $_.Exception.Message + ' ' + $_.InvocationInfo.PositionMessage) }
-    if ($sw.ElapsedMilliseconds -gt 1500) { Write-Log "Wolno: odświeżanie $($sw.ElapsedMilliseconds) ms" }
+    if ($sw.ElapsedMilliseconds -gt 1500) { Write-Log "Wolno: odświeżanie $($sw.ElapsedMilliseconds) ms ($lap)" }
 })
 $script:openIds = @(Get-OpenIds); [void](Watch-Front ([KontaNative]::FrontProcess([int[]]@($script:openPids.Keys)))); $hover.Start()
 if (-not $script:cfg.hello) { Show-Welcome }; Lock-App

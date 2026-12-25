@@ -43,6 +43,8 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 **Automatyczne przełączanie** czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie. Dostaniesz też powiadomienie, gdy zużyty limit się odnowi.
 
+**Przerwana praca:** gdy przełączasz konto w trakcie pisania, Cambio zamyka Claude normalnie, dzięki czemu może on wrócić do pracy na drugim koncie. Jeśli czat nie wróci w ciągu dwóch minut, Cambio go pokaże i otworzysz go jednym kliknięciem.
+
 **Rezerwa:** odłóż 10, 20 albo 30% limitu na pilne sprawy, a Cambio ostrzeże, gdy zaczniesz ją zużywać.
 
 **Co zjadło limit?** Gdy limit 5 godzin nagle skoczy, Cambio pokaże, który czat go zużył.
@@ -57,6 +59,7 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 Te same konta, limity, wykresy, ranking i lista czatów w telefonie. Dodaj go do ekranu początkowego, a otworzy się jak aplikacja. Służy tylko do podglądu, więc nikt niczego z niego nie przełączy ani nie zmieni.
 
+- **Teraz pracują:** widzisz, które czaty pracują, od jak dawna, co robią i ilu agentów im pomaga. Czat, który czeka na Ciebie, jest oznaczony. Ta sama lista jest na zakładce Konta w komputerze.
 - **W domowym Wi-Fi:** Ustawienia → Panel i telefon → W tej sieci, potem zeskanuj kod QR. Serwer nie jest potrzebny.
 - **Z każdego miejsca:** uruchom go na własnym serwerze w Dockerze. Zobacz [app/docker/README.md](../app/docker/README.md).
 - **Powiadomienia na telefonie:** serwer wysyła je, gdy limit się kończy oraz gdy Claude skończy albo czeka, a od minuty nikogo nie ma przy komputerze. Wymagają wersji na serwerze z HTTPS.

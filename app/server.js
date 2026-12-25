@@ -92,6 +92,53 @@ function chats() {
   list.sort((a, b) => !!b.pinned - !!a.pinned || (a.pinned ? (a.pin ?? 999) - (b.pin ?? 999) : 0) || b.last - a.last);
   return { chats: list, folders: [].concat(tags.folders || []).filter(Boolean).map(f => ({ id: f.id, name: f.name, color: f.color })) };
 }
+// Czaty, ktore teraz pracuja: od kiedy, ilu agentow i rodzaj zajecia. Tresci rozmow ani nazw plikow tu nie ma.
+const PROJECTS = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(require('os').homedir(), '.claude'), 'projects'), LIVE = path.join(DATA, 'live.json'), talks = new Map();
+const DOES = [[/^(AskUserQuestion|ExitPlanMode)$/, 'Czeka na Ciebie'], [/^(Bash|PowerShell|Monitor)$/, 'Uruchamia polecenia'], [/^(Edit|Write|NotebookEdit|MultiEdit)$/, 'Zmienia pliki'], [/^(Read|Glob|Grep|LS)$/, 'Czyta pliki'], [/^Web/, 'Szuka w internecie'], [/^(Agent|Task|Workflow)$/, 'Zleca pracę agentom'], [/browser|chrome/i, 'Używa przeglądarki']];
+function talk(cli) {
+  if (!/^[0-9a-f-]{36}$/.test(cli || '')) return null;
+  const f = talks.get(cli); if (f && fs.existsSync(f)) return f;
+  try { for (const d of fs.readdirSync(PROJECTS)) { const p = path.join(PROJECTS, d, cli + '.jsonl'); if (fs.existsSync(p)) { talks.set(cli, p); return p; } } } catch (e) { }
+  return null;
+}
+function doing(file) {
+  let fd; try {
+    fd = fs.openSync(file, 'r'); const z = fs.fstatSync(fd).size, n = Math.min(z, 262144), b = Buffer.alloc(n); fs.readSync(fd, b, 0, n, z - n);
+    const l = b.toString('utf8').split('\n');
+    for (let i = l.length - 1; i >= 0; i--) {
+      let j; try { j = JSON.parse(l[i]); } catch (e) { continue; }
+      if (!j || j.isSidechain || !j.message || (j.type !== 'assistant' && j.type !== 'user')) continue;
+      if (j.type === 'user') return 'Myśli';
+      const c = [].concat(j.message.content || []), t = c.filter(x => x && x.type === 'tool_use').pop();
+      if (t) return (DOES.find(x => x[0].test(t.name)) || [0, 'Używa narzędzi'])[1];
+      return c.some(x => x && x.type === 'text') ? 'Pisze odpowiedź' : 'Myśli';
+    }
+  } catch (e) { } finally { if (fd !== undefined) fs.closeSync(fd); }
+  return 'Pracuje';
+}
+function helpers(file) {
+  let n = 0;
+  const walk = (d, deep) => {
+    let l; try { l = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const x of l) {
+      const p = path.join(d, x.name);
+      if (x.isDirectory()) { if (deep < 3) walk(p, deep + 1); } else if (x.name.endsWith('.jsonl')) { try { if (Date.now() - fs.statSync(p).mtimeMs < 60000) n++; } catch (e) { } }
+    }
+  };
+  walk(path.join(file.slice(0, -6), 'subagents'), 0); return n;
+}
+function live() {
+  const d = read(LIVE, null); if (!d || !Array.isArray(d.chats) || !(Date.now() - d.at < 150000)) return [];
+  if (HOST || !d.chats.length) return d.chats;
+  const names = new Map(chats().chats.map(c => [c.id, c.title]));
+  return d.chats.map(c => { const f = talk(c.cli); return { id: c.id, title: names.get(c.id) || '', since: c.since, act: f ? doing(f) : 'Pracuje', agents: f ? helpers(f) : 0, url: chatUrl(c.url) ? c.url : undefined }; });
+}
+// Zegary komputera i serwera moga sie roznic, dlatego poczatek pracy przesuwa sie o te roznice.
+function takeLive(j) {
+  if (!j || !Array.isArray(j.chats) || typeof j.now !== 'number') return false;
+  const s = (v, n) => String(v || '').slice(0, n), gap = Date.now() - j.now;
+  save(LIVE, { at: Date.now(), chats: j.chats.slice(0, 50).map(c => ({ id: s(c.id, 80), title: s(c.title, 200), since: (Number(c.since) || j.now) + gap, act: s(c.act, 40), agents: Math.min(99, Math.max(0, Number(c.agents) | 0)), url: chatUrl(c.url) ? c.url : undefined })) }); return true;
+}
 function data() {
   const state = read(path.join(DATA, 'state.json'), {}), st = read(path.join(DATA, 'stats.json'), {}), cfg = read(path.join(DATA, 'settings.json'), {});
   const on = [].concat(cfg.agents || ['codex', 'opencode', 'antigravity']), photos = {};
@@ -167,6 +214,12 @@ function serve() {
         const d = JSON.parse(b); if (!Array.isArray(d.accounts) || !Array.isArray(d.agents) || !Array.isArray(d.table)) return send(400, '{}');
         save(path.join(DATA, 'panel.json'), d); return send(200, '{"ok":true}');
       }
+      if (url === '/api/live' && req.method === 'POST') {
+        if (!mayUpload(req)) return send(403, '{}');
+        if (req.headers['x-cambio'] !== '1' || req.headers.origin) return send(405, '{}');
+        let b = ''; for await (const c of req) { b += c; if (b.length > 65536) return send(413, '{}'); }
+        return takeLive(JSON.parse(b)) ? send(200, '{"ok":true}') : send(400, '{}');
+      }
       if (url === '/api/notify' && req.method === 'POST') {
         // Komputer prosi o powiadomienie na telefon: Claude skonczyl albo czeka.
         if (!mayUpload(req)) return send(403, '{}');
@@ -189,6 +242,7 @@ function serve() {
       }
       if (req.method === 'GET') {
         if (url === '/api/data') { const d = HOST ? panel() : data(); delete d.photos; if (LAN) d.server = panelUrl() || ''; return send(200, JSON.stringify(d)); }
+        if (url === '/api/live') return send(200, JSON.stringify({ now: Date.now(), chats: live() }));
         const ph = /^\/api\/photo\/([0-9a-f]{16})$/.exec(url);
         if (ph) { const b = ((HOST ? panel() : data()).photos || {})[ph[1]]; return b ? send(200, Buffer.from(b, 'base64'), 'image/png') : send(404, '{}'); }
         if (url === '/api/key') return send(200, JSON.stringify({ key: vapid().pub }));
@@ -263,15 +317,20 @@ async function send(url, to, what) {
 const panelUrl = () => read(path.join(DATA, 'settings.json'), {}).webUrl;
 const status = (ok, message) => save(path.join(DATA, 'web-status.json'), { ok, message, at: Date.now() });
 async function agent(when = () => true) {
-  let last = '', at = 0;
+  let last = '', at = 0, full = 0, seen = '[]', seenAt = 0;
   for (;;) {
     if (!when()) { await new Promise(r => setTimeout(r, 30000)); continue; }
+    // Pracujace czaty ida osobno i czesciej, bo to tylko kilka linijek.
+    const l = live(), k = JSON.stringify(l);
+    if (k !== seen || (l.length && Date.now() - seenAt > 60000)) { try { await send(panelUrl(), '/api/live', { now: Date.now(), chats: l }); seen = k; seenAt = Date.now(); } catch (e) { } }
+    if (Date.now() - full < 29000) { await new Promise(r => setTimeout(r, 10000)); continue; }
+    full = Date.now();
     const d = data(); delete d.now;
     const now = JSON.stringify(d);
     if (now !== last || Date.now() - at > 300000) {
       try { await post(panelUrl()); last = now; at = Date.now(); status(true, ''); } catch (e) { status(false, 'Brak połączenia z serwerem'); }
     }
-    await new Promise(r => setTimeout(r, 30000));
+    await new Promise(r => setTimeout(r, 10000));
   }
 }
 async function main() {
@@ -300,5 +359,5 @@ async function main() {
   }
   serve();
 }
-module.exports = { qr, tr, encrypt, alerts, pushHost, data };
+module.exports = { qr, tr, encrypt, alerts, pushHost, data, live, takeLive, doing };
 if (require.main === module) main();

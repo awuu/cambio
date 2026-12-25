@@ -45,6 +45,15 @@ h1 { font:700 26px/1.25 "Segoe UI Variable Display","Segoe UI",-apple-system,"SF
 h2 { font-size:12px; font-weight:600; color:var(--t2); margin:18px 4px 8px; }
 h3 { font-size:12.5px; font-weight:600; }
 
+/* Czaty, ktore teraz pracuja */
+.work { grid-column:1/-1; border-top:1px solid var(--line); margin:16px -18px -18px; } .work h2 { margin:12px 18px 2px; } .work p { text-align:center; margin:12px 0 !important; }
+#live { max-width:1240px; margin:0 auto 16px; } #live:empty { display:none; }
+main .row { display:flex; align-items:center; gap:12px; padding:11px 16px; color:inherit; text-decoration:none; }
+main .row > div { flex:1; min-width:0; } main .row .n { font-weight:600; }
+main .row time { font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.beat { width:9px; height:9px; border-radius:50%; background:#30D158; flex:none; animation:beat 1.6s ease-in-out infinite; } .beat.wait { background:var(--warn); animation:none; }
+@keyframes beat { 50% { opacity:.35; transform:scale(.75); } }
+@media (prefers-reduced-motion:reduce) { .beat { animation:none; } }
 .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0; }
 .list { padding:0; overflow:hidden; }
 .list > * + * { border-top:1px solid var(--line); }
@@ -144,7 +153,7 @@ h3 { font-size:12.5px; font-weight:600; }
   #side nav button { flex:1; width:auto; min-width:0; height:46px; flex-direction:column; gap:2px; justify-content:center; } #side nav button span { display:block; font-size:10px; max-width:100%; overflow:hidden; text-overflow:ellipsis; } #side nav svg { width:20px; height:20px; }
   main { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; margin:0; padding:calc(env(safe-area-inset-top) + 20px) 14px 20px; }
   .seg button { padding:8px 13px; }
-  .focus { grid-template-columns:1fr 1fr; gap:18px 12px; padding:16px 14px; } .who { grid-row:1; grid-column:1/-1; padding-top:22px; } .lim .big { font-size:30px; }
+  .focus { grid-template-columns:1fr 1fr; gap:18px 12px; padding:16px 14px; } .work { margin:0 -14px -16px; } .who { grid-row:1; grid-column:1/-1; padding-top:22px; } .lim .big { font-size:30px; }
   .map .in { flex-direction:column; align-items:stretch; gap:10px; }
   .t4 { gap:10px; } .tile { padding:12px; } .tile .big { font-size:21px; } .week { gap:2px; } .week span { border-radius:5px; font-size:9.5px; }
   .models { grid-template-columns:1fr; } .donut { width:112px; margin:0 auto; } .top { grid-template-columns:20px 1fr auto; } .top .spark { display:none; }
@@ -157,7 +166,7 @@ h3 { font-size:12.5px; font-weight:600; }
 </head>
 <body>
 <div id="side" hidden><div class="brand"><img src="/icon-180.png" alt=""><span data-raw>Cambio</span></div><nav aria-label="Zakładki"></nav><button id="find" aria-label="Szukaj"></button><div id="today"></div></div>
-<main><div class="head"><h1 id="title">Cambio</h1></div><div id="view"><p class="s">Wczytuję...</p></div></main>
+<main><div class="head"><h1 id="title">Cambio</h1></div><div id="live" data-raw></div><div id="view"><p class="s">Wczytuję...</p></div></main>
 <div id="tip" hidden></div>
 <script>
 'use strict';
@@ -215,7 +224,7 @@ const views = {
   konta() {
     const a = D.accounts.find(x => x.open) || D.accounts[0]; if (!a) return '<p class="s">Panel czeka na dane z komputera</p>';
     const old = Date.now() - (D.now || Date.now()) > 12 * 60000;
-    const lim = (t, w) => `<div class="lim"><div class="s">${t}</div><div class="big">${pct(w)}</div>${bar(w ? w.percent : 0, w && w.percent >= 85 ? 'var(--crit)' : colorOf(a))}<div class="x">${!w ? 'Brak odczytu limitu' : w.resetsAtMs ? 'Odnowi się ' + leftText(w.resetsAtMs) : ''}</div></div>`;
+    const lim = (t, w) => `<div class="lim"><div class="s">${t}</div><div class="big">${pct(w)}</div>${bar(w ? w.percent : 0, w && w.percent >= 85 ? 'var(--crit)' : colorOf(a))}<div class="x">${!w ? 'Brak odczytu limitu' : !w.resetsAtMs ? '' : w.resetsAtMs < Date.now() ? 'Limit odnowiony' : 'Odnowi się ' + leftText(w.resetsAtMs)}</div></div>`;
     const rest = D.accounts.filter(x => x !== a).map(x => `<div class="card acc in1">${ring(x, 44, 3.5, 32)}<div class="clip"><div class="clip" data-raw style="font-weight:600">${esc(x.label)}</div>${x.email ? `<div class="s clip" data-raw>${esc(x.email)}</div>` : ''}<div class="s">${x.email ? `5 godzin ${pct(x.five)}  ·  Tydzień ${pct(x.seven)}` : 'Niezalogowane'}</div></div></div>`)
       .concat(D.agents.filter(g => AGENT[g.id]).map(g => `<div class="card acc in1"><div class="agent" style="background:${AGENT[g.id][0]}"><svg viewBox="0 0 24 24">${AGENT[g.id][1]}</svg></div><div class="clip"><div data-raw style="font-weight:600">${esc(g.name)}</div><div class="s">${g.five && g.seven ? `5 godzin ${pct(g.five)}  ·  Tydzień ${pct(g.seven)}` : g.seven ? 'Tydzień ' + pct(g.seven) : g.five ? '5 godzin ' + pct(g.five) : g.tokens ? fmt(g.tokens) + ' tokenów łącznie' : 'Jeszcze bez zużycia'}</div></div></div>`));
     const t = perDay('all').t, ks = Object.keys(t).sort(); let map = '';
@@ -226,7 +235,7 @@ const views = {
     return (old ? ban('Dane mogą być nieaktualne', 'Ostatnie dane z komputera: ' + dm(new Date(D.now)) + ' ' + hm(new Date(D.now)) + '.') : '')
       + (push === 'off' || push === 'install' ? bellCard() : '')
       + (worst >= D.threshold ? ban(`${esc(a.label)}: ${Math.round(worst)}% limitu`, free ? `Wolny limit ma ${esc(free.label)}.` : 'Żadne inne konto nie ma wolnego limitu.') : '')
-      + `<div class="card focus in1">${lim('5 godzin', a.five)}<div class="who">${ring(a, 88, 5.5, 68)}<div class="clip" data-raw style="font-size:18px;font-weight:600;margin-top:6px">${esc(a.label)}</div><div class="s clip"${a.email ? ' data-raw' : ''}>${esc(a.email || 'Niezalogowane')}</div></div>${lim('Tydzień', a.seven)}${old || a.open == null ? '' : `<div class="s st${a.open ? ' on' : ''}"><i></i><span>${a.open ? 'Używane teraz' : 'Claude jest zamknięty'}</span></div>`}<div class="x pl" data-raw>${esc(a.planName || '')}</div></div>`
+      + `<div class="card focus in1">${lim('5 godzin', a.five)}<div class="who">${ring(a, 88, 5.5, 68)}<div class="clip" data-raw style="font-size:18px;font-weight:600;margin-top:6px">${esc(a.label)}</div><div class="s clip"${a.email ? ' data-raw' : ''}>${esc(a.email || 'Niezalogowane')}</div></div>${lim('Tydzień', a.seven)}${old || a.open == null ? '' : `<div class="s st${a.open ? ' on' : ''}"><i></i><span>${a.open ? 'Używane teraz' : 'Claude jest zamknięty'}</span></div>`}<div class="x pl" data-raw>${esc(a.planName || '')}</div>${old ? '' : '<div class="work" id="work" data-raw></div>'}</div>`
       + (rest.length ? `<h2>Pozostałe</h2><div class="tiles2">${rest.join('')}</div>` : '') + map;
   },
   czaty() {
@@ -295,7 +304,7 @@ function chatList() {
     const d = new Date(c.last), n = new Date(d); n.setHours(12, 0, 0, 0); const age = gapDays(n, td), g = c.pinned ? 'Przypięte' : age <= 0 ? 'Dzisiaj' : age === 1 ? 'Wczoraj' : age < 7 ? 'Ostatnie 7 dni' : age < 30 ? 'Ostatnie 30 dni' : '\0' + d.toLocaleDateString(loc(), { month: 'long', year: 'numeric' });
     if (g !== prev) { h += (prev ? '</div>' : '') + `<h2${g[0] === '\0' ? ' data-raw' : ''}>${esc(g.replace('\0', ''))}</h2><div class="card list">`; prev = g; }
     const r = c.rem && new Date(c.rem), late = r && r <= new Date(), f = fo[c.f], sep = '<span>  ·  </span>';
-    h += `<div class="chat"><div class="n">${r ? ico('bell', late ? 'var(--warn)' : 'var(--t2)') : ''}${f ? ico('folder', TAG[f.color]) : ''}${(c.c || []).filter(k => TAG[k]).map(k => `<i class="dot" style="background:${TAG[k]}"></i>`).join('')}<span class="clip" data-raw>${esc(c.title)}</span></div><div class="x clip">${[r && `<span>${late ? 'Wróć do tego czatu' : `Przypomnę ${dm(r)} ${hm(r)}`}</span>`, c.folder === 'Bez folderu' ? '<span>Bez folderu</span>' : `<span data-raw>${esc(c.folder)}</span>`, `<span data-raw>${dmy(d)} ${hm(d)}</span>`, c.tokens && `<span>${fmt(c.tokens)} tokenów</span>`, c.disk ? '<span>z terminala</span>' : c.archived && '<span>archiwum</span>'].filter(Boolean).join(sep)}</div></div>`;
+    h += `<div class="chat"><div class="n">${WORK.some(w => w.id === c.id) ? '<i class="beat"></i>' : ''}${r ? ico('bell', late ? 'var(--warn)' : 'var(--t2)') : ''}${f ? ico('folder', TAG[f.color]) : ''}${(c.c || []).filter(k => TAG[k]).map(k => `<i class="dot" style="background:${TAG[k]}"></i>`).join('')}<span class="clip" data-raw>${esc(c.title)}</span></div><div class="x clip">${[r && `<span>${late ? 'Wróć do tego czatu' : `Przypomnę ${dm(r)} ${hm(r)}`}</span>`, c.folder === 'Bez folderu' ? '<span>Bez folderu</span>' : `<span data-raw>${esc(c.folder)}</span>`, `<span data-raw>${dmy(d)} ${hm(d)}</span>`, c.tokens && `<span>${fmt(c.tokens)} tokenów</span>`, c.disk ? '<span>z terminala</span>' : c.archived && '<span>archiwum</span>'].filter(Boolean).join(sep)}</div></div>`;
   }
   return (l.length ? h + '</div>' : '<p class="s" style="margin:18px 4px">Nic nie znalazłem.</p>') + (l.length > U.limit ? `<p class="mid" style="margin:14px 0"><button class="btn" id="more">Pokaż więcej (${l.length - U.limit})</button></p>` : '') + `<p class="x" style="margin:12px 4px">Czatów: ${l.length}</p>`;
 }
@@ -311,7 +320,7 @@ function draw() {
   $('#title').textContent = TABS.find(x => x[0] === tab)[1]; $('#title').src = null; for (const n of $('#title').childNodes) n.src = n.data;
   // Przy pisaniu odswieza sie sama lista, zeby pole nie tracilo kursora. Ruch tylko po zmianie widoku.
   const f = document.activeElement; if (f && f.id === 'q' && tab === 'czaty') $('#list').innerHTML = chatList(); else if (!(f && f.type === 'date')) { const at = $$('.seg').map(x => x.scrollLeft), k = [tab, U.range, U.agent, U.what, U.rrange, U.from, U.to].join(); $('#view').classList.toggle('play', k !== played); const same = k === played; played = k; $('#view').innerHTML = views[tab](); $$('.seg').forEach((x, i) => { x.scrollLeft = at[i] || 0; if (!same) { const b = x.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft + b.offsetWidth > x.clientWidth + x.scrollLeft) x.scrollLeft = b.offsetLeft - 20; } }); }
-  trAll(document.body);
+  trAll(document.body); drawLive();
 }
 const go = t => { tab = t; history.replaceState(null, '', '#' + t); scrollTo(0, 0); $('main').scrollTop = 0; draw(); };
 
@@ -320,9 +329,30 @@ const hideTip = () => { $('#tip').hidden = true; };
 function tip(e) { const x = e.target.closest && e.target.closest('[data-tip]'), t = $('#tip'); if (!x) return hideTip(); t.textContent = x.dataset.tip; t.hidden = false; const b = x.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px'; t.style.top = (b.top - h - 6 < 8 ? b.bottom + 6 : b.top - h - 6) + 'px'; }
 document.addEventListener('pointerover', tip); document.addEventListener('scroll', hideTip, { passive: true, capture: true });
 
+// Czaty, ktore teraz pracuja. Czas liczy telefon, a stan przychodzi co 5 sekund.
+let WORK = [], gap = 0, liveOn = false;
+const ago = ms => { const s = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
+function drawLive() {
+  // Na zakladce Konta lista siedzi w karcie uzywanego konta, a w Czatach nad wyszukiwarka.
+  const home = tab === 'konta', w = $('#work'), e = home ? w : $('#live'); if (home || !D || !liveOn || tab !== 'czaty') $('#live').textContent = ''; if (w) w.hidden = !liveOn; if (!e || !D || !liveOn || !(home || tab === 'czaty')) return;
+  if (!WORK.length) { e.innerHTML = `<p class="s" style="margin:0 4px">${esc(tr('Żaden czat teraz nie pracuje'))}</p>`; return; }
+  e.innerHTML = `<h2${home ? '' : ' style="margin-top:0"'}>${esc(tr('Teraz pracują'))}</h2><div class="${home ? 'list' : 'card list'}">` + WORK.map(c => {
+    const wait = c.act === 'Czeka na Ciebie', u = /^https:\/\/claude\.ai\/code\/session_\w+$/.test(c.url || ''), sub = [tr(c.act), c.agents ? tr(`Agenci: ${c.agents}`) : ''].filter(Boolean).join('  ·  ');
+    return `<${u ? `a href="${esc(c.url)}" target="_blank" rel="noopener"` : 'div'} class="row"><i class="beat${wait ? ' wait' : ''}"></i><div><div class="n clip">${esc(c.title || tr('Nowy czat'))}</div><div class="x clip">${esc(sub)}</div></div><time data-since="${Number(c.since) || 0}"></time></${u ? 'a' : 'div'}>`;
+  }).join('') + '</div>'; tickLive();
+}
+function tickLive() { $$('main time').forEach(t => { t.textContent = ago(Date.now() + gap - t.dataset.since); }); }
+async function loadLive() {
+  if (!D || document.hidden) return;
+  let l = [], on = false; try { const r = await fetch('/api/live'); if (r.ok) { const j = await r.json(); l = Array.isArray(j.chats) ? j.chats : []; gap = j.now - Date.now(); on = true; } } catch (e) { }
+  const ids = x => x.map(c => c.id).join(), other = ids(l) !== ids(WORK); if (JSON.stringify(l) === JSON.stringify(WORK) && on === liveOn) return;
+  WORK = l; liveOn = on; if (other && tab === 'czaty') draw(); else drawLive();
+}
+setInterval(loadLive, 5000); setInterval(tickLive, 1000);
+
 async function login(code) { return (await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).ok; }
 function askCode() {
-  if ($('#code')) return; D = null; $('#side').hidden = true; $('#title').textContent = 'Cambio';
+  if ($('#code')) return; D = null; $('#live').textContent = ''; $('#side').hidden = true; $('#title').textContent = 'Cambio';
   $('#view').innerHTML = '<form class="card" id="gate"><b>Wpisz kod</b><div class="s" id="why">Znajdziesz go w aplikacji Cambio: Ustawienia, Panel i telefon.</div><div><input class="field" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" aria-label="Kod"><button class="btn main">Otwórz</button></div></form>'; trAll(document.body);
   $('#gate').onsubmit = async e => { e.preventDefault(); if (await login($('#code').value)) { $('#code').blur(); load(); } else $('#why').textContent = tr('Kod się nie zgadza'); };
 }
@@ -331,7 +361,7 @@ async function load() {
     let r = await fetch('/api/data');
     if (r.status === 401 && location.hash.length === 9) { const c = location.hash.slice(1); history.replaceState(null, '', '/'); tab = 'konta'; if (await login(c)) r = await fetch('/api/data'); }
     if (r.status === 401) return askCode(); if (!r.ok) throw 0;
-    D = await r.json(); localStorage.setItem('lang', D.lang || 'pl'); draw();
+    D = await r.json(); localStorage.setItem('lang', D.lang || 'pl'); draw(); if (!liveOn) loadLive();
   } catch (e) { if (!D) { $('#view').innerHTML = '<p class="s">Nie mogę połączyć się z panelem. Sprawdź, czy komputer działa i jesteś w tej samej sieci.</p>'; trAll(document.body); } }
 }
 // Powiadomienia na tym telefonie: zawsze widac, czy dzialaja, a jesli nie, to co zrobic.
@@ -398,7 +428,7 @@ document.addEventListener('change', e => { const x = e.target; if ((x.id === 'fr
 document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60));
 addEventListener('hashchange', () => { tab = tabOf(location.hash.slice(1)); draw(); });
 let rw = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(draw, 120); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pushState(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadLive(); pushState(); } });
 fetch('/lang.json').then(r => r.json()).then(j => { W.patterns = j.patterns.map(p => [new RegExp(p[0]), ...p.slice(1)]); for (const e of j.exact) M.set(e[0], e); }).catch(() => { }).then(load).then(pushState); setInterval(() => { if (!document.hidden && D) load(); }, 30000);
 </script>
 </body>

@@ -46,7 +46,7 @@ function Read-Live {
         try { $j = [IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { continue }
         # Plik po zamknietym programie zostaje, ale czat juz nie dziala.
         if ($Alive -notcontains [int]$j.pid) { continue }
-        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = [string]$j.name; busy = $j.status -eq 'busy'; pid = [int]$j.pid; at = [long]$j.updatedAt; bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
+        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = [string]$j.name; busy = $j.status -eq 'busy'; pid = [int]$j.pid; at = [long]$j.updatedAt; since = $(if ($j.statusUpdatedAt) { [long]$j.statusUpdatedAt } else { [long]$j.updatedAt }); bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
     }
     return $out
 }
@@ -61,10 +61,99 @@ function Get-ChatOwner {
     foreach ($m in $mine) { $x = $m.pid; for ($i = 0; $i -lt 12 -and $x; $i++) { if ($Pids[$x]) { $o = $Pids[$x]; return $script:Accounts | Where-Object { $_.Id -eq $o } | Select-Object -First 1 }; $x = [int]$Parents[$x] } }
     return $null
 }
+# Czym zajety jest czat i ilu ma agentow. Czyta koncowke zapisu rozmowy w tle, zeby okno sie nie zacinalo. To samo dla telefonu robi server.js.
+Add-Code @'
+using System; using System.Collections.Generic; using System.IO; using System.Text; using System.Text.RegularExpressions; using System.Threading;
+public static class LiveInfo {
+    static readonly Dictionary<string, string[]> got = new Dictionary<string, string[]>(); static readonly Dictionary<string, string> files = new Dictionary<string, string>(); static int busy;
+    static readonly Regex tool = new Regex("\"type\":\"tool_use\",(?:\"id\":\"[^\"]*\",)?\"name\":\"([^\"]+)\"");
+    public static string[] Get(string cli) { string[] r; lock (got) return got.TryGetValue(cli, out r) ? r : null; }
+    public static void Ask(string dir, string[] clis) {
+        if (clis.Length == 0 || Interlocked.Exchange(ref busy, 1) == 1) return;
+        ThreadPool.QueueUserWorkItem(delegate { try { foreach (string c in clis) { string[] r = Read(dir, c); lock (got) got[c] = r; } } catch (Exception) { } finally { Interlocked.Exchange(ref busy, 0); } });
+    }
+    public static string[] Read(string dir, string cli) {
+        string[] none = { "Pracuje", "0" }; if (!Regex.IsMatch(cli ?? "", "^[0-9a-f-]{36}$")) return none;
+        try {
+            string f = null; lock (files) files.TryGetValue(cli, out f);
+            if (f == null || !File.Exists(f)) { f = null; foreach (string d in Directory.GetDirectories(dir)) { string p = Path.Combine(d, cli + ".jsonl"); if (File.Exists(p)) { f = p; break; } } if (f == null) return none; lock (files) files[cli] = f; }
+            string t; using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { int n = (int)Math.Min(s.Length, 262144); s.Seek(-n, SeekOrigin.End); byte[] b = new byte[n]; int at = 0, k; while (at < n && (k = s.Read(b, at, n - at)) > 0) at += k; t = Encoding.UTF8.GetString(b, 0, at); }
+            int a = 0; string sub = Path.Combine(f.Substring(0, f.Length - 6), "subagents");
+            if (Directory.Exists(sub)) foreach (string p in Directory.GetFiles(sub, "*.jsonl", SearchOption.AllDirectories)) if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(p)).TotalSeconds < 60) a++;
+            return new string[] { Doing(t), a.ToString() };
+        } catch (Exception) { return none; }
+    }
+    static string Doing(string t) {
+        string[] l = t.Split('\n');
+        for (int i = l.Length - 1; i >= 0; i--) {
+            string x = l[i].TrimEnd(); if (!x.StartsWith("{") || !x.EndsWith("}") || x.Contains("\"isSidechain\":true")) continue;
+            if (x.Contains("\"role\":\"assistant\"")) {
+                MatchCollection m = tool.Matches(x); if (m.Count == 0) return x.Contains("\"type\":\"text\"") ? "Pisze odpowiedź" : "Myśli";
+                string n = m[m.Count - 1].Groups[1].Value;
+                if (Regex.IsMatch(n, "^(AskUserQuestion|ExitPlanMode)$")) return "Czeka na Ciebie"; if (Regex.IsMatch(n, "^(Bash|PowerShell|Monitor)$")) return "Uruchamia polecenia";
+                if (Regex.IsMatch(n, "^(Edit|Write|NotebookEdit|MultiEdit)$")) return "Zmienia pliki"; if (Regex.IsMatch(n, "^(Read|Glob|Grep|LS)$")) return "Czyta pliki"; if (n.StartsWith("Web")) return "Szuka w internecie";
+                if (Regex.IsMatch(n, "^(Agent|Task|Workflow)$")) return "Zleca pracę agentom"; return Regex.IsMatch(n, "browser|chrome", RegexOptions.IgnoreCase) ? "Używa przeglądarki" : "Używa narzędzi";
+            }
+            if (x.Contains("\"role\":\"user\"")) return "Myśli";
+        }
+        return "Pracuje";
+    }
+}
+'@
+# Pracujace czaty na karcie uzywanego konta.
+$script:work = @(); $script:workKey = ''; $script:workRows = @()
+function Format-Run { param([long]$Since) $s = [Math]::Max(0, [Math]::Floor(([DateTimeOffset]::Now.ToUnixTimeMilliseconds() - $Since) / 1000)); $t = [TimeSpan]::FromSeconds($s); if ($s -ge 3600) { return '{0}:{1:00}:{2:00}' -f [Math]::Floor($t.TotalHours), $t.Minutes, $t.Seconds }; return '{0}:{1:00}' -f $t.Minutes, $t.Seconds }
+function Step-Work {
+    $b = @($script:live | Where-Object { $_.busy } | Sort-Object since); $by = @{}; if ($b.Count) { foreach ($c in $script:chats) { $by[[string]$c.id] = $c } }
+    $script:work = @(foreach ($x in $b) { $c = $by[$x.id]; [pscustomobject]@{ id = $x.id; cli = $x.cli; since = $x.since; title = $(if ($c) { Get-ChatTitle $c.id $c.title } else { L 'Nowy czat' }) } })
+    [LiveInfo]::Ask((Get-ProjectsDir), [string[]]@($b | ForEach-Object { $_.cli }))
+    $k = (@($script:work | ForEach-Object { "$($_.id)=$($_.title)" }) -join '|'); if ($k -ne $script:workKey) { $script:workKey = $k; if ($ui.NavAccounts.IsChecked -and $win.IsVisible) { Update-Accounts } }
+}
+function New-WorkList {
+    $script:workRows = @(); $max = 4
+    $rows = @(foreach ($w in ($script:work | Select-Object -First $max)) {
+        $d = New-Object Windows.Shapes.Ellipse; $d.Width = 8; $d.Height = 8; $d.Margin = '2,0,12,0'; $d.VerticalAlignment = 'Center'
+        $t = Text '' 13.5 '#F5F5F7' 'SemiBold'; $t.Text = $w.title; $t.ToolTip = $w.title; $s = Text ' ' 12 '#9CEBEBF5' 'Normal' '0,1,0,0'; $n = Text '' 14 '#F5F5F7' 'SemiBold' '14,0,2,0'; $n.VerticalAlignment = 'Center'
+        $r = Columns @($d, (Stack @($t, $s)), $n) @('Auto', '*', 'Auto'); $r.Margin = '0,9,0,0'; $r.Background = Brush '#01000000'
+        if ($w.id -like 'local_*') { $r.Cursor = 'Hand'; $r.Tag = $w.id; $r.Add_MouseLeftButtonUp({ param($x, $e) Open-Chat $x.Tag }) }
+        $script:workRows += @{ W = $w; Dot = $d; Sub = $s; Time = $n; Act = '' }; $r
+    })
+    $more = $(if ($script:work.Count -gt $max) { $m = Text '' 12 '#80EBEBF5' 'Normal' '22,9,0,0'; $m.Text = "+$($script:work.Count - $max)"; $m })
+    Step-WorkTime; return Stack (@((Line '0,14,0,0'), (Text 'Teraz pracują' 12 '#B3EBEBF5' 'SemiBold' '0,11,0,0')) + $rows + @($more | Where-Object { $_ }))
+}
+function Step-WorkTime {
+    foreach ($r in $script:workRows) {
+        $r.Time.Text = Format-Run $r.W.since; $i = [LiveInfo]::Get($r.W.cli); $k = $(if ($i) { $i -join '|' } else { 'Pracuje|0' }); if ($k -eq $r.Act) { continue }; $r.Act = $k
+        $a, $n = $k -split '\|'; $r.Sub.Text = (@((L $a), $(if ($n -ne '0') { L "Agenci: $n" })) | Where-Object { $_ }) -join '  ·  '; $r.Dot.Fill = Brush $(if ($a -eq 'Czeka na Ciebie') { '#F5A524' } else { '#30D158' })
+    }
+}
 function Step-Live {
-    $script:live = @(Read-Live); Step-Awake
+    $script:live = @(Read-Live); Step-Awake; Save-Live; Step-Resume; Step-Work
     $k = (@($script:live | Where-Object { $_.bridge } | ForEach-Object { "$($_.cli)=$($_.bridge)" } | Sort-Object) -join ',')
     if ($k -ne $script:remoteKey) { $script:remoteKey = $k; Set-Remote; $script:tagRev++; if ($ui.NavChats.IsChecked) { Update-Chats } }
+}
+# Panel w telefonie pokazuje, ktore czaty pracuja i od kiedy. Znacznik czasu co minute mowi, ze komputer dziala.
+$LivePath = Join-Path $DataDir 'live.json'; $script:liveKey = ''; $script:liveAt = [datetime]::MinValue
+function Save-Live {
+    $l = @($script:live | Where-Object { $_.busy } | Sort-Object since | ForEach-Object { [ordered]@{ id = $_.id; cli = $_.cli; since = $_.since; url = [string]$script:remoteIds[$_.cli] } })
+    $k = ConvertTo-Json -InputObject $l -Compress; if ($testMode -or ($k -eq $script:liveKey -and ((Get-Date) - $script:liveAt).TotalSeconds -lt 50)) { return }
+    try { [IO.File]::WriteAllText($LivePath, (ConvertTo-Json -InputObject @{ at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); chats = $l } -Depth 4 -Compress), $Utf8); $script:liveKey = $k; $script:liveAt = Get-Date } catch { }
+}
+# Po przelaczeniu Claude sam wraca do przerwanych czatow. Cambio sprawdza, czy wrocily wszystkie.
+$script:resume = $null; $script:wasBusy = @()
+function Get-BusyChats { return @(Read-Live | Where-Object { $_.busy -and $_.id -like 'local_*' } | ForEach-Object { $x = $_; $c = $script:chats | Where-Object { $_.id -eq $x.id } | Select-Object -First 1; [pscustomobject]@{ id = $x.id; title = $(if ($c) { Get-ChatTitle $c.id $c.title } else { L 'Nowy czat' }) } }) }
+function Start-Resume { if ($script:wasBusy.Count) { $script:resume = @{ All = $script:wasBusy.Count; Left = @($script:wasBusy); Until = (Get-Date).AddSeconds(120) } }; $script:wasBusy = @() }
+function Step-Resume {
+    $r = $script:resume; if (-not $r) { return }
+    $busy = @($script:live | Where-Object { $_.busy } | ForEach-Object { $_.id }); $r.Left = @($r.Left | Where-Object { $busy -notcontains $_.id })
+    if (-not $r.Left.Count) { $script:resume = $null; Add-Toast @{ Title = 'Claude wrócił do pracy'; Msg = "Wznowione czaty: $($r.All)"; Seconds = 12 }; return }
+    if ((Get-Date) -lt $r.Until) { return }; $script:resume = $null
+    Add-Toast @{ Title = "Czaty do wznowienia: $($r.Left.Count)"; Msg = 'Claude nie wrócił do nich sam.'; Ok = 'Pokaż czaty'; Action = { param($l) Show-Window; Show-ResumePanel $l }; Arg = $r.Left; Seconds = 60 }
+}
+function Show-ResumePanel {
+    param($List)
+    $rows = @(foreach ($x in $List) { $n = Text '' 13.5 '#F5F5F7' 'SemiBold'; $n.Text = $x.title; $n.VerticalAlignment = 'Center'; $b = Btn 'Otwórz w Claude' 'Btn' $x.id { param($s, $e) Open-Chat $s.Tag }; $b.VerticalAlignment = 'Center'; Row $n $b '16,12,12,12' })
+    Show-Panel 'Czaty do wznowienia' 'Otwórz czat i napisz «kontynuuj».' (New-Group $rows '0') 520 'resume'
 }
 function Set-Remote { $script:remoteIds = @{}; foreach ($x in $script:live) { if ($x.bridge) { foreach ($i in $x.cli, $x.id) { if ($i) { $script:remoteIds[$i] = "https://claude.ai/code/$($x.bridge)" } } } } }
 function Get-RemoteUrl { param($Chat) if ($script:remoteIds[[string]$Chat.id]) { return $script:remoteIds[[string]$Chat.id] }; if ($Chat.cli) { return $script:remoteIds[[string]$Chat.cli] } }

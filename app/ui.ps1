@@ -224,7 +224,7 @@ public static class Hover {
 public static class FolderSize {
     static long full = -1; static bool run;
     public static long Full { get { return System.Threading.Interlocked.Read(ref full); } }
-    public static long Sum(string dir) { long n = 0; try { foreach (System.IO.FileInfo f in new System.IO.DirectoryInfo(dir).EnumerateFiles("*", System.IO.SearchOption.AllDirectories)) n += f.Length; } catch { } return n; }
+    public static long Sum(string dir) { long n = 0; try { if (dir.Length > 2 && dir[1] == ':') dir = @"\\?\" + System.IO.Path.GetFullPath(dir); foreach (System.IO.FileInfo f in new System.IO.DirectoryInfo(dir).EnumerateFiles("*", System.IO.SearchOption.AllDirectories)) n += f.Length; } catch { } return n; }
     public static void Start(string dir) { if (run) return; run = true; System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Interlocked.Exchange(ref full, Sum(dir)); run = false; }); }
 }
 public class SmoothScroll {
@@ -2722,7 +2722,7 @@ if (-not $script:cfg.hello) { Show-Welcome }; Lock-App
 if (-not $Tray) { $script:boot = $true; Show-Window; $script:boot = $false }
 # Najpierw okno, reszta po kolei zaraz potem. Miedzy krokami okno reaguje na klikniecia.
 $script:later = New-Object Collections.Queue
-foreach ($s in { Update-Ui; $script:cardsAt = ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalSeconds }, { [void](Update-Media); Set-IslandVisibility }, { Start-Extras }, { Restore-Chats; Start-ChatLoad }, { $timer.Start() }, { Step-Live; Step-News }, { Start-WebServer }, { Repair-Pins; Start-PageWarm },
+foreach ($s in { Update-Ui; $script:cardsAt = ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalSeconds }, { [void](Update-Media); Set-IslandVisibility }, { Start-Extras }, { Restore-Chats; Start-ChatLoad }, { $timer.Start() }, { Step-Live; if (-not (Step-Moved)) { Step-News } }, { Start-WebServer }, { Repair-Pins; Start-PageWarm },
     { Start-Job2 'links' 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $Here 'ClaudeRouter.ps1') + '"'), '-Status') }, { Write-Log ('Start: okno po {0:0.0} s, konta po {2:0.0} s, całość po {1:0.0} s' -f $script:shownAt, ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalSeconds, $script:cardsAt) }) { $script:later.Enqueue($s) }
 $laterTimer = New-Object Windows.Threading.DispatcherTimer([Windows.Threading.DispatcherPriority]::Background); $laterTimer.Interval = [TimeSpan]::FromMilliseconds(30)
 $laterTimer.Add_Tick({

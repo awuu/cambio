@@ -71,7 +71,7 @@ A small black island at the top of the screen. Hover over it to open these tabs:
 <div align="center"><img src="docs/img/island.gif" alt="Dynamic island"></div>
 
 - **Limits, chats and usage** of the account you use now
-- **Notes and clipboard history**, stored encrypted on your computer
+- **Notes and clipboard history**, kept on your computer; the clipboard history is encrypted
 - **Music** with cover art and controls
 - **System load and batteries** of your mouse, keyboard and headphones
 - **Quick controls** for Wi-Fi, Bluetooth and brightness
@@ -131,7 +131,7 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors. G
 ### Backup and reports
 
 <table><tr>
-<td align="center" valign="top"><img src="docs/img/backup.png" alt="Backup and reports"><br><b>Backup and reports</b><br><sub>Back up by hand or every week, with or without the conversations, and restore from a file. Get a PDF usage report every Monday.<br><a href="docs/img/backup.png">Full size</a></sub></td>
+<td align="center" valign="top"><img src="docs/img/backup.png" alt="Backup and reports"><br><b>Backup and reports</b><br><sub>Back up by hand or every week, with or without the conversations, and restore from a file, also on another computer. Get a PDF usage report every Monday.<br><a href="docs/img/backup.png">Full size</a></sub></td>
 </tr></table>
 
 ### More

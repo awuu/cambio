@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.2.3",
+  "date": "2026-12-25",
+  "items": [
+   [
+    "Przenosiny na inny komputer|Przywracanie z kopii samo poprawia ścieżki kont, czatów i projektów, nawet gdy nazwa użytkownika Windows jest inna. Potem pokazuje, na które konta trzeba się zalogować.",
+    "Moving to another computer|Restoring a backup now fixes the paths of accounts, chats and projects, even when the Windows user name is different. Then it shows which accounts need a sign-in.",
+    "Переезд на другой компьютер|Восстановление из копии само исправляет пути аккаунтов, чатов и проектов, даже если имя пользователя Windows другое. Затем показывает, в какие аккаунты нужно войти.",
+    "迁移到另一台电脑|从备份恢复时会自动修正账户、聊天和项目的路径，即使 Windows 用户名不同。随后会显示哪些账户需要登录。"
+   ],
+   [
+    "Pełna kopia|Obejmuje też rozmowy z bardzo długimi ścieżkami. Wcześniej mogło ich w kopii brakować, więc zrób nową.",
+    "Full backup|It now includes conversations with very long paths. They could be missing before, so make a new backup.",
+    "Полная копия|Теперь включает беседы с очень длинными путями. Раньше их могло не быть в копии, поэтому сделайте новую.",
+    "完整备份|现在包含路径很长的对话。以前的备份可能缺少它们，请重新备份。"
+   ]
+  ]
+ },
+ {
   "version": "1.2.2",
   "date": "2026-12-24",
   "items": [

@@ -462,6 +462,18 @@ function Complete-Extra {
 function Get-Version { $j = Read-Json (Join-Path $Here 'wersja.json'); if ($j) { return [string]$j.version }; return '1.0.0' }
 function Start-Update { param([bool]$Install) if (-not $UpdateUrl -or $script:jobs['update']) { return }; $m = @('-Url', ('"' + $UpdateUrl + '"'), '-Files', ('"' + $UpdateFiles + '"')); if ($Install) { $m += '-Install' }; Start-Script 'update' 'aktualizacja.ps1' $m }
 
+# Po przywroceniu na innym komputerze: ktore konta czekaja na zalogowanie. Logowan nie ma w kopii.
+$MovedPath = Join-Path $DataDir 'po-przywroceniu.txt'
+function Get-Unsigned { return @($script:Accounts | Where-Object { -not (Test-Path -LiteralPath (Join-Path (Get-ProfileDir $_) 'config.json')) }) }
+function Step-Moved {
+    if (-not (Test-Path -LiteralPath $MovedPath) -or (Test-Locked)) { return $false }
+    Remove-Item -LiteralPath $MovedPath -Force; $l = @(Get-Unsigned); if (-not $l.Count) { return $false }
+    Show-Sheet -Title 'Zaloguj się na swoje konta' -Msg '' -Ok 'Pokaż konta' -NoCancel -Action { $ui.NavAccounts.IsChecked = $true }
+    # Nazwy kont bez tlumaczenia.
+    $ui.DlgText.Text = "$(L 'Dane są już na tym komputerze, ale logowań nie da się przenieść. Kliknij «Zaloguj» przy tych kontach:')`n$(@($l | ForEach-Object { $_.Label }) -join ', ')"; $ui.DlgText.Visibility = 'Visible'
+    return $true
+}
+
 # Raz na godzine: raport w poniedzialek, kopia co tydzien, aktualizacja raz dziennie.
 $script:hourAt = (Get-Date).AddMinutes(3)
 function Step-Hour {
@@ -504,7 +516,7 @@ function Get-SafeRows {
     $u = $script:updInfo; $upBusy = [bool]$script:jobs['update']; $upd = $(if ($upBusy) { 'Sprawdzam...' } elseif (-not $UpdateUrl) { 'Nie ma jeszcze adresu, z którego Cambio ma pobierać nowe wersje.' } elseif ($u -and -not $u.ok) { Get-ExtraError $u.error } elseif ($u -and $u.newer) { "Jest nowa wersja $($u.version)." } elseif ($u) { "Masz najnowszą wersję. Sprawdzono o $($script:updAt.ToString('HH:mm'))." } else { 'Cambio sprawdza nowe wersje raz dziennie.' })
     $chk = Btn $(if ($u -and $u.newer) { 'Zainstaluj' } else { 'Sprawdź' }) 'Btn' $null { Start-Update ([bool]($script:updInfo -and $script:updInfo.newer)); Update-Settings }; $chk.IsEnabled = [bool]$UpdateUrl -and -not $upBusy
     return @(
-        , @((New-Setting 'Zwykła kopia' 'Lista czatów, foldery, notatki i ustawienia, ale bez treści rozmów. Wystarczy na co dzień.' $make[0]), (New-Setting 'Pełna kopia' 'To samo co zwykła, a do tego treść wszystkich rozmów. Weź ją, gdy zmieniasz komputer.' $make[1]), (New-Setting 'Zwykła kopia co tydzień' $(if ($has) { "Ostatnia: $($last.ToString('dd.MM.yyyy HH:mm')). Folder Dokumenty\Cambio\Kopie." } else { 'Zostają trzy ostatnie. Folder Dokumenty\Cambio\Kopie.' }) (New-CfgToggle 'weekBackup')), (Get-SendRow), (New-Setting 'Przywróć z kopii' 'Notatki i schowek otworzą się tylko na tym samym koncie Windows.' (Btn 'Wybierz plik' 'Btn' $null { Request-Restore })))
+        , @((New-Setting 'Zwykła kopia' 'Lista czatów, foldery, notatki i ustawienia, ale bez treści rozmów. Wystarczy na co dzień.' $make[0]), (New-Setting 'Pełna kopia' 'To samo co zwykła, a do tego treść wszystkich rozmów. Weź ją, gdy zmieniasz komputer.' $make[1]), (New-Setting 'Zwykła kopia co tydzień' $(if ($has) { "Ostatnia: $($last.ToString('dd.MM.yyyy HH:mm')). Folder Dokumenty\Cambio\Kopie." } else { 'Zostają trzy ostatnie. Folder Dokumenty\Cambio\Kopie.' }) (New-CfgToggle 'weekBackup')), (Get-SendRow), (New-Setting 'Przywróć z kopii' 'Także z innego komputera. Tam zalogujesz się na konta od nowa, a historia schowka nie przejdzie.' (Btn 'Wybierz plik' 'Btn' $null { Request-Restore })))
         , @((New-Setting 'Raport PDF' 'Podsumowanie poprzedniego tygodnia.' (Btn 'Zrób raport' 'Btn' $null { Start-Report $false })), (New-Setting 'Raport co poniedziałek' 'Zapisuje się w folderze Dokumenty\Cambio\Raporty.' (New-CfgToggle 'weekReport')))
         , @((New-Setting "Wersja $(Get-Version)" $upd $(if ($UpdateUrl) { $n = Btn 'Co nowego' 'Btn' $null { [void](Show-News) }; $n.Margin = '0,0,8,0'; Stack -H @($n, $chk) } else { Btn 'Co nowego' 'Btn' $null { [void](Show-News) } })), (New-Setting 'Zgłoś błąd' 'Przygotuje opis bez Twoich danych. Wysyłasz go samodzielnie.' (Btn 'Przygotuj' 'Btn' $null { Show-Report })), (New-Setting 'Autor' 'awuu' (Btn 'GitHub' 'Btn' $null { Start-Process 'https://github.com/awuu' })), (New-Setting 'Instaluj aktualizacje automatycznie' 'Cambio uruchomi się wtedy ponownie. Claude zostaje otwarty.' (New-CfgToggle 'autoUpdate')))
     )

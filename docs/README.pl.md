@@ -71,7 +71,7 @@ Mała czarna wyspa u góry ekranu. Najedź na nią, żeby otworzyć zakładki:
 <div align="center"><img src="img/island.gif" alt="Dynamic island"></div>
 
 - **Limity, czaty i zużycie** używanego konta
-- **Notatki i historia schowka**, zapisane na Twoim komputerze w postaci zaszyfrowanej
+- **Notatki i historia schowka**, trzymane na Twoim komputerze; historia schowka jest zaszyfrowana
 - **Muzyka** z okładką i sterowaniem
 - **Obciążenie komputera i baterie** myszki, klawiatury i słuchawek
 - **Szybkie przełączniki** Wi-Fi, Bluetooth i jasności
@@ -131,7 +131,7 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. 
 ### Kopia i raporty
 
 <table><tr>
-<td align="center" valign="top"><img src="img/backup.png" alt="Kopia i raporty"><br><b>Kopia i raporty</b><br><sub>Kopia ręczna albo co tydzień, z treścią rozmów lub bez, i przywracanie z pliku. Co poniedziałek raport zużycia w PDF.<br><a href="img/backup.png">Pełny rozmiar</a></sub></td>
+<td align="center" valign="top"><img src="img/backup.png" alt="Kopia i raporty"><br><b>Kopia i raporty</b><br><sub>Kopia ręczna albo co tydzień, z treścią rozmów lub bez, i przywracanie z pliku, także na innym komputerze. Co poniedziałek raport zużycia w PDF.<br><a href="img/backup.png">Pełny rozmiar</a></sub></td>
 </tr></table>
 
 ### Co jeszcze

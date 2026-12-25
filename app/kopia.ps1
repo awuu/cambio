@@ -26,23 +26,71 @@ function Send-Copy {
     $r = Invoke-Tool 'ssh' (@('-n') + $o + $To, "chmod 600 $d/$n.czesc && mv $d/$n.czesc $d/$n && ls -1 $d/$(if ($Full) { 'cambio-pelna-' } else { 'cambio-[0-9]' })*.zip | sort -r | tail -n +$(if ($Full) { 2 } else { 4 }) | xargs -r rm -f"); if ($r.Code) { throw "ssh $($r.Code)" }
     return "$d/$n"
 }
+# Rozmowy bywaja w sciezkach dluzszych niz 260 znakow. Bez tego przedrostka Windows ich nie widzi.
+function Get-Long { param([string]$P) $f = [IO.Path]::GetFullPath($P).TrimEnd('\'); if ($f.StartsWith('\\?\')) { return $f }; if ($f.StartsWith('\\')) { return '\\?\UNC\' + $f.Substring(2) }; return '\\?\' + $f }
+# Skad jest kopia: na innym komputerze te same foldery moga miec inne sciezki.
+function Get-Places { return [ordered]@{ desktop = [Environment]::GetFolderPath('Desktop'); docs = [Environment]::GetFolderPath('MyDocuments'); local = $env:LOCALAPPDATA; profile = $env:USERPROFILE } }
+function Read-Entry { param($Zip, [string]$Name) $e = $Zip.GetEntry($Name); if (-not $e) { return $null }; $r = New-Object IO.StreamReader($e.Open()); try { return ($r.ReadToEnd() | ConvertFrom-Json) } catch { return $null } finally { $r.Dispose() } }
+function Get-Moves {
+    # Pary: stara sciezka, nowa sciezka, od najdluzszej. Puste, gdy to ten sam komputer.
+    param($Zip)
+    $now = Get-Places; $was = Read-Entry $Zip 'cambio/komputer.json'
+    if (-not $was) {
+        # Kopia ze starszej wersji: folder uzytkownika widac w sciezkach kont albo czatow.
+        $p = @(@((Read-Entry $Zip 'cambio/accounts.json').accounts) | ForEach-Object { if ([string]$_.Data -match '^([A-Za-z]:\\.+?)\\AppData\\Local\\') { $Matches[1] } })
+        if (-not $p.Count) { $p = @($Zip.Entries | Where-Object { $_.FullName -like 'czaty/*local_*.json' } | Select-Object -First 40 | ForEach-Object { if ([string](Read-Entry $Zip $_.FullName).cwd -match '^([A-Za-z]:\\Users\\[^\\]+)') { $Matches[1] } }) }
+        if (-not $p.Count) { return }; $was = @{ profile = ($p | Group-Object | Sort-Object Count -Descending)[0].Name }
+    }
+    $m = @(foreach ($k in $now.Keys) { $a = ([string]$was.$k).TrimEnd('\'); $b = ([string]$now.$k).TrimEnd('\'); if ($a.Length -gt 3 -and $b.Length -gt 3 -and $a -ne $b) { , @($a, $b) } })
+    return $m | Sort-Object { - $_[0].Length } | ForEach-Object { , $_ }
+}
+# Podmiana sciezek w plikach. Latin1 przenosi kazdy bajt bez zmian, a wzorce sa bajtami UTF-8.
+$moveCode = @'
+using System; using System.IO; using System.Text; using System.Text.RegularExpressions;
+public static class Moves {
+    static readonly Encoding L = Encoding.GetEncoding(28591); static Regex all, cwd; static string[] to, dirFrom, dirTo;
+    static string Raw(string s) { return L.GetString(Encoding.UTF8.GetBytes(s)); }
+    static string Dir(string s) { return Regex.Replace(s, "[^A-Za-z0-9]", "-"); }
+    public static void Set(string[] from, string[] now) {
+        StringBuilder p = new StringBuilder(); to = new string[from.Length * 2]; dirFrom = new string[from.Length]; dirTo = new string[from.Length];
+        for (int i = 0; i < from.Length; i++) {
+            string[] f = { from[i].Replace("\\", "\\\\"), from[i].Replace('\\', '/') }, n = { now[i].Replace("\\", "\\\\"), now[i].Replace('\\', '/') };
+            for (int k = 0; k < 2; k++) { if (p.Length > 0) p.Append('|'); p.Append('(').Append(Regex.Escape(Raw(f[k])).Replace("'", "(?:'|\\\\u0027)")).Append(')'); to[i * 2 + k] = Raw(n[k]); }
+            dirFrom[i] = Dir(from[i]); dirTo[i] = Dir(now[i]);
+        }
+        string t = "(?:" + p + ")(?=[\\\\/\"])"; RegexOptions o = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        all = new Regex("(?<![A-Za-z0-9])" + t, o); cwd = new Regex("(?<=\"cwd\":\")" + t, o);
+    }
+    static string Put(Match m) { for (int i = 0; i < to.Length; i++) if (m.Groups[i + 1].Success) return to[i]; return m.Value; }
+    // Folder rozmow nazywa sie jak sciezka projektu, ze znakami innymi niz litery i cyfry zamienionymi na «-».
+    public static string Folder(string d) { for (int i = 0; i < dirFrom.Length; i++) if (d.StartsWith(dirFrom[i], StringComparison.OrdinalIgnoreCase) && (d.Length == dirFrom[i].Length || d[dirFrom[i].Length] == '-')) return dirTo[i] + d.Substring(dirFrom[i].Length); return d; }
+    public static void Copy(Stream from, string file, bool talk) {
+        using (StreamReader r = new StreamReader(from, L, false, 1 << 16)) using (StreamWriter w = new StreamWriter(file, false, L, 1 << 16)) {
+            if (!talk) { w.Write(all.Replace(r.ReadToEnd(), new MatchEvaluator(Put))); return; }
+            // W rozmowie zmienia sie tylko folder pracy. Tresc zostaje slowo w slowo.
+            string s; while ((s = r.ReadLine()) != null) { w.Write(s.IndexOf("\"cwd\":\"", StringComparison.Ordinal) < 0 ? s : cwd.Replace(s, new MatchEvaluator(Put))); w.Write('\n'); }
+        }
+    }
+}
+'@
+function Test-Clip { param($Entry) try { Add-Type -AssemblyName System.Security; $m = New-Object IO.MemoryStream; $s = $Entry.Open(); try { $s.CopyTo($m) } finally { $s.Dispose() }; [void][Security.Cryptography.ProtectedData]::Unprotect($m.ToArray(), $null, 'CurrentUser'); return $true } catch { return $false } }
 function Out-Result { param($O) [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false); [Console]::Out.Write(($O | ConvertTo-Json -Compress)) }
 try {
     $dirs = @(@{ N = 'czaty'; P = $Chats }, @{ N = 'cambio\data\avatars'; P = (Join-Path $App 'data\avatars') }); if ($Full) { $dirs += @{ N = 'rozmowy'; P = $Projects } }
     if ($Make) {
         $files = New-Object Collections.ArrayList; [long]$size = 0
         foreach ($o in $own) { $f = Join-Path $App $o; if (Test-Path -LiteralPath $f) { [void]$files.Add(@($f, ('cambio\' + $o))) } }
-        foreach ($d in $dirs) { if (-not (Test-Path -LiteralPath $d.P)) { continue }; $root = (Get-Item -LiteralPath $d.P).FullName.TrimEnd('\'); foreach ($f in [IO.Directory]::EnumerateFiles($root, '*', 'AllDirectories')) { [void]$files.Add(@($f, ($d.N + $f.Substring($root.Length)))) } }
+        foreach ($d in $dirs) { if (-not (Test-Path -LiteralPath $d.P)) { continue }; $root = Get-Long (Get-Item -LiteralPath $d.P).FullName; foreach ($f in [IO.Directory]::EnumerateFiles($root, '*', 'AllDirectories')) { [void]$files.Add(@($f, ($d.N + $f.Substring($root.Length)))) } }
         foreach ($f in $files) { $size += (New-Object IO.FileInfo($f[0])).Length }
         $dir = Split-Path $Make -Parent; [void](New-Item -ItemType Directory -Force -Path $dir)
         if ((New-Object IO.DriveInfo([IO.Path]::GetPathRoot($Make))).AvailableFreeSpace -lt $size + 500MB) { throw 'nospace' }
         $tmp = "$Make.czesc"; $skip = 0; $zs = [IO.File]::Create($tmp); $zip = New-Object IO.Compression.ZipArchive($zs, 'Create')
-        try { foreach ($f in $files) {
+        try { $e = $zip.CreateEntry('cambio/komputer.json'); $st = New-Object IO.StreamWriter($e.Open()); try { $st.Write((Get-Places | ConvertTo-Json -Compress)) } finally { $st.Dispose() }; foreach ($f in $files) {
             try { $in = New-Object IO.FileStream($f[0], 'Open', 'Read', 'ReadWrite,Delete') } catch { $skip++; continue }
             try { $e = $zip.CreateEntry($f[1].Replace('\', '/'), 'Fastest'); $e.LastWriteTime = [IO.File]::GetLastWriteTime($f[0]); $st = $e.Open(); try { $in.CopyTo($st, 1MB) } finally { $st.Dispose() } } finally { $in.Dispose() }
         } } finally { $zip.Dispose(); $zs.Dispose() }
         # Zip gotowy dopiero po sprawdzeniu, ze da sie go odczytac.
-        $r = [IO.Compression.ZipFile]::OpenRead($tmp); $n = $r.Entries.Count; $r.Dispose(); if ($n -ne $files.Count - $skip) { throw 'badzip' }
+        $r = [IO.Compression.ZipFile]::OpenRead($tmp); $n = $r.Entries.Count; $r.Dispose(); if ($n -ne $files.Count - $skip + 1) { throw 'badzip' }
         Move-Item -LiteralPath $tmp -Destination $Make -Force
         # Tylko wlasne automatyczne kopie; reczne zostaja.
         if ($Keep) { Get-ChildItem -LiteralPath $dir -Filter 'Cambio auto *.zip' | Sort-Object LastWriteTime -Descending | Select-Object -Skip $Keep | Remove-Item -Force }
@@ -52,21 +100,25 @@ try {
         $zip = [IO.Compression.ZipFile]::OpenRead($Restore); $new = 0; $have = 0
         try {
             if (-not @($zip.Entries | Where-Object { $_.FullName -like 'cambio/*' }).Count) { throw 'notours' }
+            $moves = @(Get-Moves $zip); if ($moves.Count) { Add-Type -TypeDefinition $moveCode; [Moves]::Set([string[]]@($moves | ForEach-Object { $_[0] }), [string[]]@($moves | ForEach-Object { $_[1] })) }
             $old = Join-Path $App ('data\przed-przywroceniem-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
             foreach ($e in $zip.Entries) {
                 if ($e.FullName.EndsWith('/')) { continue }
                 $k = $e.FullName.Split('/', 2); $base = switch ($k[0]) { 'cambio' { $App } 'czaty' { $Chats } 'rozmowy' { $Projects } default { '' } }; if (-not $base) { continue }
-                $rel = $k[1].Replace('/', '\'); $root = [IO.Path]::GetFullPath($base).TrimEnd('\') + '\'; $to = [IO.Path]::GetFullPath($root + $rel)
-                if (-not $to.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw 'badzip' }
+                $rel = $k[1].Replace('/', '\'); if ($moves.Count -and $k[0] -eq 'rozmowy') { $q = $rel.Split('\', 2); $q[0] = [Moves]::Folder($q[0]); $rel = $q -join '\' }; if ($rel -match '(^|\\)(\.{0,2})(\\|$)|:') { throw 'badzip' }; $to = (Get-Long $base) + '\' + $rel
                 if ($k[0] -eq 'cambio' -and $own -notcontains $rel -and $rel -notlike 'data\avatars\*.png') { continue }
-                if (Test-Path -LiteralPath $to) {
+                # Schowek zaszyfrowany na innym komputerze tylko skasowalby tutejszy.
+                if ($rel -eq 'data\clipboard.bin' -and -not (Test-Clip $e)) { continue }
+                if ([IO.File]::Exists($to)) {
                     # Istniejace czaty zostaja, bo sa nowsze. Ustawienia sa podmieniane, a poprzednie odkladane.
                     if ($k[0] -ne 'cambio') { $have++; continue }
-                    $b = Join-Path $old $rel; [void](New-Item -ItemType Directory -Force -Path (Split-Path $b -Parent)); Copy-Item -LiteralPath $to -Destination $b
+                    $b = Join-Path $old $rel; [void][IO.Directory]::CreateDirectory((Split-Path $b -Parent)); [IO.File]::Copy($to, $b, $true)
                 }
-                [void](New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent)); [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true); $new++
+                [void][IO.Directory]::CreateDirectory($to.Substring(0, $to.LastIndexOf('\'))); $talk = $k[0] -eq 'rozmowy' -and $rel -like '*.jsonl'
+                if ($moves.Count -and ($talk -or ($k[0] -ne 'rozmowy' -and $rel -like '*.json' -and $rel -ne 'data\notes.json'))) { [Moves]::Copy($e.Open(), $to, $talk); [IO.File]::SetLastWriteTime($to, $e.LastWriteTime.LocalDateTime) } else { [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true) }; $new++
             }
         } finally { $zip.Dispose() }
-        Out-Result @{ ok = $true; restored = $new; kept = $have }
+        [void](New-Item -ItemType Directory -Force -Path (Join-Path $App 'data')); [IO.File]::WriteAllText((Join-Path $App 'data\po-przywroceniu.txt'), '')
+        Out-Result @{ ok = $true; restored = $new; kept = $have; moved = $moves.Count }
     }
 } catch { if ($tmp -and (Test-Path -LiteralPath $tmp)) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }; Out-Result @{ ok = $false; error = $_.Exception.Message } }

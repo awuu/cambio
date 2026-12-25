@@ -71,7 +71,7 @@
 <div align="center"><img src="img/island.gif" alt="灵动岛"></div>
 
 - 当前账户的**限额、对话和用量**
-- **笔记和剪贴板历史**，加密保存在你的电脑上
+- **笔记和剪贴板历史**，保存在你的电脑上，其中剪贴板历史经过加密
 - **音乐**：封面和播放控制
 - **系统负载和电池**：鼠标、键盘和耳机的电量
 - **快捷控制**：Wi-Fi、蓝牙和亮度
@@ -131,7 +131,7 @@
 ### 备份和报告
 
 <table><tr>
-<td align="center" valign="top"><img src="img/backup.png" alt="备份和报告"><br><b>备份和报告</b><br><sub>手动或每周备份，可选择是否包含对话内容，并可从文件恢复。每周一生成 PDF 用量报告。<br><a href="img/backup.png">查看原图</a></sub></td>
+<td align="center" valign="top"><img src="img/backup.png" alt="备份和报告"><br><b>备份和报告</b><br><sub>手动或每周备份，可选择是否包含对话内容，并可从文件恢复，也可在另一台电脑上恢复。每周一生成 PDF 用量报告。<br><a href="img/backup.png">查看原图</a></sub></td>
 </tr></table>
 
 ### 更多

@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.5.1",
+  "date": "2026-12-25",
+  "items": [
+   [
+    "Podsumowanie znów się odświeża|W wersji 1.5.0 liczby w Podsumowaniu mogły stanąć i nie było widać podziału na konta. Naprawione, żadne dane nie zginęły.",
+    "The Summary refreshes again|In 1.5.0 the numbers in the Summary could stop updating and the split by account did not appear. Fixed, no data was lost.",
+    "Сводка снова обновляется|В версии 1.5.0 числа в сводке могли перестать обновляться, а разбивка по аккаунтам не появлялась. Исправлено, данные не потеряны.",
+    "汇总恢复刷新|1.5.0 版本中，汇总数据可能停止更新，且不显示按账户划分。现已修复，没有丢失任何数据。"
+   ]
+  ]
+ },
+ {
   "version": "1.5.0",
   "date": "2026-12-25",
   "items": [

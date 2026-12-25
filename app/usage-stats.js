@@ -214,11 +214,11 @@ for (const [name, test] of Object.entries(ranges)) {
   res[name].chats = res.top[name].length;
   res.top[name] = res.top[name].slice(0, 15);
 }
-// Te same czaty z podzialem na konta: t = dzis, 7 dni, miesiac, calosc.
+// Te same czaty z podzialem na konta: t = dzis, 7 dni, miesiac, calosc. Bez konta: znak -, bo PowerShell nie wczyta pustej nazwy pola.
 res.share = Object.entries(cache.sessions).filter(([, x]) => x.t > 0).map(([id, x]) => {
   const u = {};
-  for (const [d, v] of Object.entries(x.d)) for (const [k, [t]] of Object.entries(shares(v, (x.a || {})[d]))) {
-    const o = u[k] || (u[k] = { t: [0, 0, 0, 0], h: last14.map(() => 0) }); Object.values(ranges).forEach((test, i) => { if (test(d)) o.t[i] += t; }); const i = last14.indexOf(d); if (i >= 0) o.h[i] += t;
+  for (const [d, v] of Object.entries(x.d)) for (const [k0, [t]] of Object.entries(shares(v, (x.a || {})[d]))) {
+    const k = k0 || '-', o = u[k] || (u[k] = { t: [0, 0, 0, 0], h: last14.map(() => 0) }); Object.values(ranges).forEach((test, i) => { if (test(d)) o.t[i] += t; }); const i = last14.indexOf(d); if (i >= 0) o.h[i] += t;
   }
   return { local: locals[id] || null, title: titles[id] || (path.basename(x.cwd || '') || 'Sesja'), u };
 });

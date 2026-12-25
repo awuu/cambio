@@ -46,9 +46,22 @@ function Read-Live {
         try { $j = [IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { continue }
         # Plik po zamknietym programie zostaje, ale czat juz nie dziala.
         if ($Alive -notcontains [int]$j.pid) { continue }
-        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = [string]$j.name; busy = $j.status -eq 'busy'; pid = [int]$j.pid; at = [long]$j.updatedAt; since = $(if ($j.statusUpdatedAt) { [long]$j.statusUpdatedAt } else { [long]$j.updatedAt }); bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
+        $out += [pscustomobject]@{ cli = [string]$j.sessionId; id = [string]$j.hostSessionId; name = $(if ($j.nameSource -eq 'user') { [string]$j.name } else { '' }); busy = $j.status -eq 'busy'; wait = $j.status -eq 'waiting'; pid = [int]$j.pid; at = [long]$j.updatedAt; since = $(if ($j.statusUpdatedAt) { [long]$j.statusUpdatedAt } else { [long]$j.updatedAt }); bridge = $(if ([string]$j.bridgeSessionId -match '^session_\w+$') { [string]$j.bridgeSessionId } else { '' }) }
     }
     return $out
+}
+# Czy przelaczenie konta przerwaloby prace. Pytam Claude o stan czatow, bo pliki rozmow zmieniaja sie takze wtedy, gdy nikt nie pracuje.
+function Test-Working {
+    param($Live = @(Read-Live))
+    $all = @($Live | Where-Object { $_ }); if (-not $all.Count) { return Test-Busy 30 }
+    $dir = Get-ProjectsDir; $long = [DateTimeOffset]::Now.ToUnixTimeMilliseconds() - 600000
+    foreach ($x in $all) {
+        if ($x.id -notlike 'local_*') { continue } # Claude z terminala dziala dalej po przelaczeniu
+        if (-not $x.busy -and -not $x.wait) { if ([LiveInfo]::Read($dir, $x.cli)[1] -ne '0') { return $true }; continue }
+        # Pytanie bez odpowiedzi od 10 minut nie wstrzymuje przelaczenia.
+        if ($x.since -gt $long -or ($x.busy -and [LiveInfo]::Read($dir, $x.cli)[0] -ne 'Czeka na Ciebie')) { return $true }
+    }
+    return $false
 }
 # Dwa konta moga miec otwarte okna naraz, a lista czatow jest wspolna. Czat nalezy do okna, z ktorego dziala jego proces.
 function Get-ChatOwner {
@@ -100,26 +113,98 @@ public static class LiveInfo {
     }
 }
 '@
+# Nazwy czatow zmienione w Claude. Claude zapisuje je na dysku w kilka sekund, a Cambio slucha tych plikow. Czytanie idzie w tle.
+Add-Code @'
+using System; using System.Collections.Generic; using System.IO; using System.Text; using System.Threading;
+public static class ChatWatch {
+    static readonly object gate = new object(); static readonly List<FileSystemWatcher> on = new List<FileSystemWatcher>(); static string where = ""; static Timer timer; static int busy;
+    static readonly Dictionary<string, DateTime> due = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase), seen = new Dictionary<string, DateTime>(); static readonly Dictionary<string, string> last = new Dictionary<string, string>(); static readonly List<string[]> news = new List<string[]>();
+    // Kazdy folder ma swoj nasluch, bo Windows nie zaglada przez dowiazania do podfolderow.
+    public static void Start(string[] roots) {
+        List<string> l = new List<string>();
+        foreach (string r in roots) try { string s = Path.Combine(r, "claude-code-sessions"); if (!Directory.Exists(s)) { if (Directory.Exists(r)) l.Add(r); continue; } foreach (string a in Directory.GetDirectories(s)) l.AddRange(Directory.GetDirectories(a)); } catch (Exception) { }
+        string k = string.Join("|", l.ToArray()); lock (gate) {
+            if (k == where) return; where = k; foreach (FileSystemWatcher w in on) w.Dispose(); on.Clear();
+            foreach (string d in l) try { FileSystemWatcher w = new FileSystemWatcher(d, "local_*.json"); w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName; w.InternalBufferSize = 32768; w.Changed += Hit; w.Created += Hit; w.Renamed += delegate(object o, RenamedEventArgs e) { Hit(o, e); }; w.EnableRaisingEvents = true; on.Add(w); } catch (Exception) { }
+            if (timer == null) timer = new Timer(delegate { Step(); }, null, 1000, 1000);
+        }
+    }
+    static void Hit(object o, FileSystemEventArgs e) { lock (gate) if (!due.ContainsKey(e.FullPath)) due[e.FullPath] = DateTime.UtcNow.AddMilliseconds(1200); }
+    static void Step() {
+        if (Interlocked.Exchange(ref busy, 1) == 1) return;
+        try {
+            List<string> go = new List<string>(); lock (gate) { foreach (KeyValuePair<string, DateTime> x in due) if (x.Value <= DateTime.UtcNow) go.Add(x.Key); foreach (string f in go) due.Remove(f); }
+            foreach (string f in go) try {
+                DateTime m = File.GetLastWriteTimeUtc(f), old; Dictionary<string, string> v = Read(f); string id, t, s, a; if (!v.TryGetValue("sessionId", out id) || !v.TryGetValue("title", out t) || t == "") continue; v.TryGetValue("titleSource", out s); v.TryGetValue("isArchived", out a);
+                lock (gate) { if (seen.TryGetValue(id, out old) && m < old) continue; seen[id] = m; string k = t + "\n" + a, p; if (last.TryGetValue(id, out p) && p == k) continue; last[id] = k; news.Add(new string[] { id, t, s ?? "", a == "true" ? "1" : "" }); }
+            } catch (IOException) { lock (gate) due[f] = DateTime.UtcNow.AddSeconds(2); } catch (Exception) { }
+        } finally { Interlocked.Exchange(ref busy, 0); }
+    }
+    public static bool Any() { lock (gate) return news.Count > 0; }
+    public static string[][] Take() { lock (gate) { string[][] r = news.ToArray(); news.Clear(); return r; } }
+    // Tylko pola najwyzszego poziomu. W srodku pliku tez bywa "title".
+    public static Dictionary<string, string> Read(string f) {
+        string t; using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (StreamReader r = new StreamReader(s, Encoding.UTF8)) t = r.ReadToEnd();
+        Dictionary<string, string> v = new Dictionary<string, string>(); int deep = 0, i = 0; string key = null; bool val = false;
+        while (i < t.Length) {
+            char c = t[i];
+            if (c == '"') { int b = i + 1; i++; while (i < t.Length && t[i] != '"') i += t[i] == '\\' ? 2 : 1; if (i >= t.Length) throw new IOException("niepelny plik"); if (deep == 1) { if (val) { if (Want(key)) v[key] = Plain(t.Substring(b, i - b)); } else key = t.Substring(b, i - b); } }
+            else if (c == '{' || c == '[') deep++; else if (c == '}' || c == ']') deep--;
+            else if (deep == 1 && c == ':') val = true; else if (deep == 1 && c == ',') { val = false; key = null; }
+            else if (deep == 1 && val && c == 't' && Want(key)) v[key] = "true";
+            i++;
+        }
+        if (deep != 0) throw new IOException("niepelny plik"); return v;
+    }
+    static bool Want(string k) { return k == "sessionId" || k == "title" || k == "titleSource" || k == "isArchived"; }
+    static string Plain(string s) {
+        if (s.IndexOf('\\') < 0) return s; StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.Length; i++) { if (s[i] != '\\') { b.Append(s[i]); continue; } char c = s[++i]; if (c == 'u') { b.Append((char)Convert.ToInt32(s.Substring(i + 1, 4), 16)); i += 4; } else b.Append(c == 'n' || c == 't' || c == 'r' ? ' ' : c); }
+        return b.ToString();
+    }
+}
+'@
+$script:claudeNames = @{}; $script:listDue = $false; $script:listAt = [datetime]::MinValue
+# $New: id, nazwa, kto ja nadal, archiwum. Reczna zmiana w Claude jest nowsza niz ta, ktora czeka w Cambio na zapis.
+function Set-ClaudeNames {
+    param($New)
+    $by = @{}; foreach ($c in $script:chats) { $by[[string]$c.id] = $c }; $h = $null; $any = $false
+    foreach ($x in $New) {
+        $id = [string]$x[0]; $c = $by[$id]; if (-not $c) { $script:claudeNames[$id] = $x[1]; $script:listDue = $any = $true; continue }
+        if ([bool]$c.archived -ne [bool]$x[3]) { $c.archived = [bool]$x[3]; $script:listDue = $any = $true }
+        $was = $(if ($script:claudeNames[$id]) { $script:claudeNames[$id] } else { $c.title }); $script:claudeNames[$id] = $x[1]; if ($x[1] -ceq $was) { continue }
+        $c.title = $x[1]; $script:listDue = $any = $true
+        if ($x[2] -eq 'user') { if ($null -eq $h) { $h = Get-Edits; $drop = $false }; $e = $h[$id]; if ($e -and $e.title -and $e.title -cne $x[1]) { $e.PSObject.Properties.Remove('title'); if (@($e.PSObject.Properties).Count -lt 2) { $h.Remove($id) }; $drop = $true } }
+    }
+    if ($h -and $drop) { Write-Edits $h }; if (-not $any) { return }
+    $script:chatKey = ''; Step-Work; Start-PageWarm; if ($script:isleOpen -and -not (Test-IsleHold)) { Update-IsleBody }
+}
+function Step-Names {
+    if ([ChatWatch]::Any()) { Set-ClaudeNames ([ChatWatch]::Take()) }
+    # Cala lista, takze dla telefonu, najwyzej raz na minute.
+    if ($script:listDue -and ((Get-Date) - $script:listAt).TotalSeconds -gt 60 -and -not $script:jobs['chats']) { $script:listDue = $false; $script:listAt = Get-Date; Start-ChatLoad }
+}
 # Pracujace czaty na karcie uzywanego konta.
 $script:work = @(); $script:workKey = ''; $script:workRows = @()
 function Format-Run { param([long]$Since) $s = [Math]::Max(0, [Math]::Floor(([DateTimeOffset]::Now.ToUnixTimeMilliseconds() - $Since) / 1000)); $t = [TimeSpan]::FromSeconds($s); if ($s -ge 3600) { return '{0}:{1:00}:{2:00}' -f [Math]::Floor($t.TotalHours), $t.Minutes, $t.Seconds }; return '{0}:{1:00}' -f $t.Minutes, $t.Seconds }
+# Nazwa z Claude jest najswiezsza: lista w Cambio nie zna jeszcze czatow zalozonych przed chwila.
+function Get-LiveTitle { param($Live, $Chat) if ($null -eq $script:chatNames) { $script:chatNames = Get-Edits }; $e = $script:chatNames[[string]$Live.id]; if ($e -and $e.title) { return [string]$e.title }; if ($Live.name) { return [string]$Live.name }; return Get-ChatTitle ([string]$Live.id) $(if ($Chat) { $Chat.title } else { L 'Nowy czat' }) }
 function Step-Work {
     $b = @($script:live | Where-Object { $_.busy } | Sort-Object since); $by = @{}; if ($b.Count) { foreach ($c in $script:chats) { $by[[string]$c.id] = $c } }
-    $script:work = @(foreach ($x in $b) { $c = $by[$x.id]; [pscustomobject]@{ id = $x.id; cli = $x.cli; since = $x.since; title = $(if ($c) { Get-ChatTitle $c.id $c.title } else { L 'Nowy czat' }) } })
+    $script:work = @(foreach ($x in $b) { $c = $by[$x.id]; [pscustomobject]@{ id = $x.id; cli = $x.cli; since = $x.since; title = Get-LiveTitle $x $c } })
     [LiveInfo]::Ask((Get-ProjectsDir), [string[]]@($b | ForEach-Object { $_.cli }))
     $k = (@($script:work | ForEach-Object { "$($_.id)=$($_.title)" }) -join '|'); if ($k -ne $script:workKey) { $script:workKey = $k; if ($ui.NavAccounts.IsChecked -and $win.IsVisible) { Update-Accounts } }
 }
 function New-WorkList {
-    $script:workRows = @(); $max = 4
-    $rows = @(foreach ($w in ($script:work | Select-Object -First $max)) {
+    $script:workRows = @()
+    $no = 0; $rows = @(foreach ($w in $script:work) { $no++
         $d = New-Object Windows.Shapes.Ellipse; $d.Width = 8; $d.Height = 8; $d.Margin = '2,0,12,0'; $d.VerticalAlignment = 'Center'
-        $t = Text '' 13.5 '#F5F5F7' 'SemiBold'; $t.Text = $w.title; $t.ToolTip = $w.title; $s = Text ' ' 12 '#9CEBEBF5' 'Normal' '0,1,0,0'; $n = Text '' 14 '#F5F5F7' 'SemiBold' '14,0,2,0'; $n.VerticalAlignment = 'Center'
+        $t = Text '' 13.5 '#F5F5F7' 'SemiBold'; $t.Text = $(if ($script:cfg.hide) { L "Czat $no" } else { $w.title }); if (-not $script:cfg.hide) { $t.ToolTip = $w.title }; $s = Text ' ' 12 '#9CEBEBF5' 'Normal' '0,1,0,0'; $n = Text '' 14 '#F5F5F7' 'SemiBold' '14,0,2,0'; $n.VerticalAlignment = 'Center'
         $r = Columns @($d, (Stack @($t, $s)), $n) @('Auto', '*', 'Auto'); $r.Margin = '0,9,0,0'; $r.Background = Brush '#01000000'
         if ($w.id -like 'local_*') { $r.Cursor = 'Hand'; $r.Tag = $w.id; $r.Add_MouseLeftButtonUp({ param($x, $e) Open-Chat $x.Tag }) }
         $script:workRows += @{ W = $w; Dot = $d; Sub = $s; Time = $n; Act = '' }; $r
     })
-    $more = $(if ($script:work.Count -gt $max) { $m = Text '' 12 '#80EBEBF5' 'Normal' '22,9,0,0'; $m.Text = "+$($script:work.Count - $max)"; $m })
-    Step-WorkTime; return Stack (@((Line '0,14,0,0'), (Text 'Teraz pracują' 12 '#B3EBEBF5' 'SemiBold' '0,11,0,0')) + $rows + @($more | Where-Object { $_ }))
+    Step-WorkTime; return Stack (@((Line '0,14,0,0'), (Text 'Teraz pracują' 12 '#B3EBEBF5' 'SemiBold' '0,11,0,0')) + $rows)
 }
 function Step-WorkTime {
     foreach ($r in $script:workRows) {
@@ -128,20 +213,20 @@ function Step-WorkTime {
     }
 }
 function Step-Live {
-    $script:live = @(Read-Live); Step-Awake; Save-Live; Step-Resume; Step-Work
+    if (-not $testMode) { [ChatWatch]::Start([string[]]@(Get-ChatDirs)) }; $script:live = @(Read-Live); Step-Awake; Save-Live; Step-Resume; Step-Work
     $k = (@($script:live | Where-Object { $_.bridge } | ForEach-Object { "$($_.cli)=$($_.bridge)" } | Sort-Object) -join ',')
     if ($k -ne $script:remoteKey) { $script:remoteKey = $k; Set-Remote; $script:tagRev++; if ($ui.NavChats.IsChecked) { Update-Chats } }
 }
 # Panel w telefonie pokazuje, ktore czaty pracuja i od kiedy. Znacznik czasu co minute mowi, ze komputer dziala.
 $LivePath = Join-Path $DataDir 'live.json'; $script:liveKey = ''; $script:liveAt = [datetime]::MinValue
 function Save-Live {
-    $l = @($script:live | Where-Object { $_.busy } | Sort-Object since | ForEach-Object { [ordered]@{ id = $_.id; cli = $_.cli; since = $_.since; url = [string]$script:remoteIds[$_.cli] } })
+    $l = @($script:live | Where-Object { $_.busy } | Sort-Object since | ForEach-Object { [ordered]@{ id = $_.id; cli = $_.cli; since = $_.since; url = [string]$script:remoteIds[$_.cli]; name = $_.name } })
     $k = ConvertTo-Json -InputObject $l -Compress; if ($testMode -or ($k -eq $script:liveKey -and ((Get-Date) - $script:liveAt).TotalSeconds -lt 50)) { return }
     try { [IO.File]::WriteAllText($LivePath, (ConvertTo-Json -InputObject @{ at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); chats = $l } -Depth 4 -Compress), $Utf8); $script:liveKey = $k; $script:liveAt = Get-Date } catch { }
 }
 # Po przelaczeniu Claude sam wraca do przerwanych czatow. Cambio sprawdza, czy wrocily wszystkie.
 $script:resume = $null; $script:wasBusy = @()
-function Get-BusyChats { return @(Read-Live | Where-Object { $_.busy -and $_.id -like 'local_*' } | ForEach-Object { $x = $_; $c = $script:chats | Where-Object { $_.id -eq $x.id } | Select-Object -First 1; [pscustomobject]@{ id = $x.id; title = $(if ($c) { Get-ChatTitle $c.id $c.title } else { L 'Nowy czat' }) } }) }
+function Get-BusyChats { return @(Read-Live | Where-Object { $_.busy -and $_.id -like 'local_*' } | ForEach-Object { $x = $_; $c = $script:chats | Where-Object { $_.id -eq $x.id } | Select-Object -First 1; [pscustomobject]@{ id = $x.id; title = Get-LiveTitle $x $c } }) }
 function Start-Resume { if ($script:wasBusy.Count) { $script:resume = @{ All = $script:wasBusy.Count; Left = @($script:wasBusy); Until = (Get-Date).AddSeconds(120) } }; $script:wasBusy = @() }
 function Step-Resume {
     $r = $script:resume; if (-not $r) { return }

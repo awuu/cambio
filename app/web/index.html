@@ -42,6 +42,7 @@ main { margin-left:195px; padding:calc(env(safe-area-inset-top) + 42px) max(34px
 #view, .head { max-width:1240px; margin-inline:auto; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
 h1 { font:700 26px/1.25 "Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",system-ui,sans-serif; letter-spacing:-.01em; }
+#eye { width:40px; height:40px; margin:-4px -8px -4px 0; border-radius:10px; display:grid; place-items:center; color:var(--t2); flex:none; } #eye:hover { background:var(--fill); } #eye svg { width:21px; height:21px; }
 h2 { font-size:12px; font-weight:600; color:var(--t2); margin:18px 4px 8px; }
 h3 { font-size:12.5px; font-weight:600; }
 
@@ -125,6 +126,12 @@ main .row time { font-size:15px; font-weight:600; font-variant-numeric:tabular-n
 .sw { width:42px; height:24px; border-radius:12px; background:var(--track); position:relative; flex:none; } .sw::after { content:""; position:absolute; left:2px; top:2px; width:20px; height:20px; border-radius:50%; background:#fff; } .sw.on { background:var(--accent); } .sw.on::after { left:20px; }
 .swatch { display:inline-block; width:20px; height:20px; border-radius:50%; background:var(--accent); vertical-align:middle; }
 .stack { display:grid; gap:14px; }
+.widget p { margin:4px 0 12px; } .widget ol { margin:0 0 14px; padding-left:18px; } .widget li { margin:3px 0; } .widget p.x { margin:12px 0 0; } #wcode { width:100%; margin-top:10px; font:11px/1.4 ui-monospace,Consolas,monospace; }
+.wtop { padding:14px 16px; text-align:center; } #wview { display:grid; place-items:center; min-height:182px; margin:12px -16px; padding:12px; background:linear-gradient(135deg,#5b7aa8,#8a6f9e 55%,#c98a72); } .wtop .seg { vertical-align:top; }
+.sws { display:flex; align-items:center; gap:9px; flex-wrap:wrap; justify-content:flex-end; } .sws button { width:24px; height:24px; border-radius:50%; } .sws button[aria-pressed=true], .sws input.on { box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--t1); }
+input[type=color] { appearance:none; -webkit-appearance:none; width:44px; height:28px; padding:0; border:0; border-radius:8px; background:none; cursor:pointer; overflow:hidden; } input[type=color]::-webkit-color-swatch-wrapper { padding:0; } input[type=color]::-webkit-color-swatch { border:0; border-radius:8px; }
+.sws input[type=color] { width:24px; height:24px; border-radius:50%; background:conic-gradient(red,#ff0,lime,#0ff,blue,#f0f,red); } .sws input[type=color]:not(.on)::-webkit-color-swatch { opacity:0; } label.btn { position:relative; cursor:pointer; } label.btn input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+@media (max-width:640px) { .set:has(.seg), .set:has(.sws) { flex-wrap:wrap; } }
 
 #tip { position:fixed; z-index:20; pointer-events:none; background:#2c2c31; color:#f5f5f7; border:1px solid rgba(255,255,255,.14); border-radius:8px; padding:6px 10px; font-size:12px; white-space:pre-line; box-shadow:0 6px 20px rgba(0,0,0,.35); max-width:240px; }
 #gate { max-width:460px; } #gate div:last-child { display:flex; gap:10px; margin-top:14px; } #code { flex:1; font:600 17px/1.2 "Cascadia Mono",ui-monospace,Consolas,monospace; letter-spacing:.08em; }
@@ -166,20 +173,20 @@ main .row time { font-size:15px; font-weight:600; font-variant-numeric:tabular-n
 </head>
 <body>
 <div id="side" hidden><div class="brand"><img src="/icon-180.png" alt=""><span data-raw>Cambio</span></div><nav aria-label="Zakładki"></nav><button id="find" aria-label="Szukaj"></button><div id="today"></div></div>
-<main><div class="head"><h1 id="title">Cambio</h1></div><div id="live" data-raw></div><div id="view"><p class="s">Wczytuję...</p></div></main>
+<main><div class="head"><h1 id="title">Cambio</h1><button id="eye" hidden></button></div><div id="live" data-raw></div><div id="view"><p class="s">Wczytuję...</p></div></main>
 <div id="tip" hidden></div>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P = { konta: '<circle cx="12" cy="8" r="4.2"/><path d="M4.5 20.5c0-4 3-6 7.500-6s7.500 2 7.500 6z"/>', czaty: '<path d="M12 3.500a8.500 8.500 0 1 1-4 16l-4.200 1 1-4.200A8.500 8.500 0 0 1 12 3.500zM8.500 10.500h7M8.500 14h4.500"/>', podsumowanie: '<path d="M3.500 4v16h17M3.500 15l5-6 4.500 3.500 7.500-7"/>', ranking: '<path d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-3-5.300 3 1.100-6L3.400 9.800l6-.8z"/>', ustawienia: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/>', find: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>', bolt: '<path d="M13 3L5.500 13.500H12L11 21l7.500-10.500H12z"/>', cash: '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M6.500 15h4"/>', fire: '<path d="M12 3c.5 4 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.300-3.800 2-5.500 1 .8 1.500 1.500 2 2.500C11.500 8.500 12.500 6 12 3z"/>', folder: '<path d="M3.500 6.500h6l2 2.500h9v10h-17z"/>', bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>' };
-P.star = P.ranking;
+P.star = P.ranking; P.eye = '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'; P.eyeoff = P.eye + '<path d="M4 4l16 16"/>';
 const ico = (n, c) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${P[n]}</svg>`;
 const AGENT = { codex: ['#3F3F46', '<path d="M5 7l5 5-5 5M12.500 17H19" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>'], opencode: ['#4B5B78', '<path fill="#fff" fill-rule="evenodd" d="M6 4h12v16H6zM10 8.500h4v7h-4z"/>'], antigravity: ['#3E6FD9', '<path fill="#fff" d="M2.500 20C7 19 7.500 4 12 4s5 15 9.500 16C18 20.500 16 13.500 12 13.500S6 20.500 2.500 20z"/>'] };
 const FAM = { opus: '#D97758', sonnet: '#5A9BD5', haiku: '#5BD68A', fable: '#A98BEB', gpt: '#4FC3C7', gemini: '#5E7CF0', inne: '#8E8E99' }, famOf = m => Object.keys(FAM).find(k => m.toLowerCase().includes(k)) || 'inne';
 const AV = ['#D97757', '#5A9BD5', '#9B72CF', '#3BA99C', '#D4A03C', '#D0648A'], MEDAL = ['#E9C46A', '#C9CDD6', '#C98B62'], TAG = { red: '#FF453A', orange: '#FF9F0A', yellow: '#FFD60A', green: '#30D158', blue: '#0A84FF', purple: '#BF5AF2' };
 const TABS = [['konta', 'Konta'], ['czaty', 'Czaty'], ['podsumowanie', 'Podsumowanie'], ['ranking', 'Ranking'], ['ustawienia', 'Ustawienia']];
-const U = { range: 'today', agent: 'all', what: 'chats', rrange: 'week', filter: 'all', tag: '', q: '', limit: 60, set: 'main', from: '', to: '' };
+const U = { range: 'today', agent: 'all', what: 'chats', rrange: 'week', filter: 'all', tag: '', q: '', limit: 60, set: 'main', wsize: 'small', wbg: '', from: '', to: '' };
 let D = null, tab = 'konta', push = 'none', played = '';
 const tabOf = h => ({ home: 'konta', an: 'podsumowanie', rank: 'ranking' }[h] || (TABS.some(t => t[0] === h) ? h : 'konta')); tab = tabOf(location.hash.slice(1));
 
@@ -207,9 +214,16 @@ const seg = (id, l, cur) => `<div class="seg" data-seg="${id}">${l.map(o => `<bu
 const spark = (v, c, h, st) => { const m = Math.max(1, ...v); return `<div class="spark" data-tip="${esc(tr('Ostatnie 14 dni'))}" style="height:${h}px;${st || ''}">${v.map((x, i) => `<i style="--n:${i};${x ? `height:${Math.max(3, h * x / m)}px;background:${c}` : 'height:2px'}"></i>`).join('')}</div>`; };
 const pct = w => w ? Math.round(w.percent) + '%' : '–', use = a => Math.max(a.five ? a.five.percent : 0, a.seven ? a.seven.percent : 0), colorOf = a => { const c = AV[D.accounts.indexOf(a) % AV.length]; return c === AV[0] ? 'var(--accent)' : c; };
 function ring(a, size, thick, inner) {
+  const ph = !HIDE && /^[0-9a-f]{16}$/.test(a.photo || '');
   const r = (size - thick) / 2, l = 2 * Math.PI * r, p = use(a), g = (size - inner) / 2, c = colorOf(a);
-  return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" fill="none" stroke-width="${thick}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--track)"/>${p ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${p >= 85 ? 'var(--crit)' : c}" stroke-linecap="round" stroke-dasharray="${l * Math.min(100, p) / 100} ${l}"/>` : ''}</svg><div class="av" data-raw style="inset:${g}px;font-size:${inner * .34}px;${/^[0-9a-f]{16}$/.test(a.photo || '') ? `background-image:url(/api/photo/${a.photo})` : `background-color:${c}`}">${/^[0-9a-f]{16}$/.test(a.photo || '') ? '' : esc(a.label.slice(0, 2).toUpperCase())}</div></div>`;
+  return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" fill="none" stroke-width="${thick}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--track)"/>${p ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${p >= 85 ? 'var(--crit)' : c}" stroke-linecap="round" stroke-dasharray="${l * Math.min(100, p) / 100} ${l}"/>` : ''}</svg><div class="av" data-raw style="inset:${g}px;font-size:${inner * .34}px;${ph ? `background-image:url(/api/photo/${a.photo})` : `background-color:${c}`}">${ph ? '' : HIDE ? D.accounts.indexOf(a) + 1 : esc(a.label.slice(0, 2).toUpperCase())}</div></div>`;
 }
+// Oczko na zakladce Konta: numery i kropki zamiast nazw, e-maili, zdjec i tytulow czatow. Kazdy telefon pamieta je osobno.
+let HIDE = false; try { HIDE = localStorage.getItem('hide') === '1'; } catch (e) { }
+const nameOf = a => HIDE ? tr(`Konto ${D.accounts.indexOf(a) + 1}`) : a.label, mailOf = a => HIDE ? '•'.repeat(12) : a.email;
+function drawEye() { const b = $('#eye'); b.hidden = tab !== 'konta'; const t = HIDE ? 'Pokaż dane' : 'Ukryj nazwy, e-maile i tytuły czatów'; b.setAttribute('aria-label', t); b['oaria-label'] = t; b.innerHTML = ico(HIDE ? 'eye' : 'eyeoff'); }
+// Ile zuzyte i za ile sie odnowi, kazdy limit w swoim wierszu.
+const limRow = (t, w) => `<div class="s clip">${t} ${pct(w)}${!w || !w.resetsAtMs ? '' : '  ·  ' + (w.resetsAtMs < Date.now() ? 'odnowiony' : 'odnowi się ' + leftText(w.resetsAtMs))}</div>`;
 const rowsOf = agent => D.table.filter(r => agent === 'all' || r.a === agent);
 function perDay(agent) { const t = {}, c = {}, f = {}; for (const r of rowsOf(agent)) { t[r.d] = (t[r.d] || 0) + r.t; if (r.c != null) c[r.d] = (c[r.d] || 0) + r.c; const k = famOf(r.m), x = f[r.d] || (f[r.d] = {}); x[k] = (x[k] || 0) + r.t; } return { t, c, f }; }
 function streak(t) { let n = 0, d = now(); if (!t[key(d)]) d = plus(d, -1); while (t[key(d)]) { n++; d = plus(d, -1); } return n; }
@@ -225,8 +239,8 @@ const views = {
     const a = D.accounts.find(x => x.open) || D.accounts[0]; if (!a) return '<p class="s">Panel czeka na dane z komputera</p>';
     const old = Date.now() - (D.now || Date.now()) > 12 * 60000;
     const lim = (t, w) => `<div class="lim"><div class="s">${t}</div><div class="big">${pct(w)}</div>${bar(w ? w.percent : 0, w && w.percent >= 85 ? 'var(--crit)' : colorOf(a))}<div class="x">${!w ? 'Brak odczytu limitu' : !w.resetsAtMs ? '' : w.resetsAtMs < Date.now() ? 'Limit odnowiony' : 'Odnowi się ' + leftText(w.resetsAtMs)}</div></div>`;
-    const rest = D.accounts.filter(x => x !== a).map(x => `<div class="card acc in1">${ring(x, 44, 3.5, 32)}<div class="clip"><div class="clip" data-raw style="font-weight:600">${esc(x.label)}</div>${x.email ? `<div class="s clip" data-raw>${esc(x.email)}</div>` : ''}<div class="s">${x.email ? `5 godzin ${pct(x.five)}  ·  Tydzień ${pct(x.seven)}` : 'Niezalogowane'}</div></div></div>`)
-      .concat(D.agents.filter(g => AGENT[g.id]).map(g => `<div class="card acc in1"><div class="agent" style="background:${AGENT[g.id][0]}"><svg viewBox="0 0 24 24">${AGENT[g.id][1]}</svg></div><div class="clip"><div data-raw style="font-weight:600">${esc(g.name)}</div><div class="s">${g.five && g.seven ? `5 godzin ${pct(g.five)}  ·  Tydzień ${pct(g.seven)}` : g.seven ? 'Tydzień ' + pct(g.seven) : g.five ? '5 godzin ' + pct(g.five) : g.tokens ? fmt(g.tokens) + ' tokenów łącznie' : 'Jeszcze bez zużycia'}</div></div></div>`));
+    const rest = D.accounts.filter(x => x !== a).map(x => `<div class="card acc in1">${ring(x, 44, 3.5, 32)}<div class="clip"><div class="clip" data-raw style="font-weight:600">${esc(nameOf(x))}</div>${x.email ? `<div class="s clip" data-raw>${esc(mailOf(x))}</div>` : ''}${x.email ? limRow('5 godzin', x.five) + limRow('Tydzień', x.seven) : '<div class="s">Niezalogowane</div>'}</div></div>`)
+      .concat(D.agents.filter(g => AGENT[g.id]).map(g => `<div class="card acc in1"><div class="agent" style="background:${AGENT[g.id][0]}"><svg viewBox="0 0 24 24">${AGENT[g.id][1]}</svg></div><div class="clip"><div data-raw style="font-weight:600">${esc(g.name)}</div>${g.five || g.seven ? (g.five ? limRow('5 godzin', g.five) : '') + (g.seven ? limRow('Tydzień', g.seven) : '') : `<div class="s">${g.tokens ? fmt(g.tokens) + ' tokenów łącznie' : 'Jeszcze bez zużycia'}</div>`}</div></div>`));
     const t = perDay('all').t, ks = Object.keys(t).sort(); let map = '';
     if (ks.length) { const w = wide() - 34, side = phone() ? 0 : 210, size = phone() ? 16 : 18, n = Math.max(12, Math.min(Math.floor((w - side) / size), phone() ? 99 : Math.ceil(gapDays(day(ks[0]), now()) / 7) + 1)); let w7 = 0; for (let i = 0; i < 7; i++) w7 += t[key(plus(now(), -i))] || 0;
       map = `<div class="card map in1"><h3>Aktywność</h3><div class="in">${heat(t, n, size)}<div class="nums">${[['Dzisiaj', fmt(t[key(now())] || 0)], ['7 dni', fmt(w7)], ['Seria dni', streak(t)]].map(x => `<div><span class="s">${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}</div></div></div>`; }
@@ -234,8 +248,8 @@ const views = {
     const ban = (t, s, b) => `<div class="card note"><div><b data-n>${t}</b><div class="s">${s}</div></div>${b || ''}</div>`;
     return (old ? ban('Dane mogą być nieaktualne', 'Ostatnie dane z komputera: ' + dm(new Date(D.now)) + ' ' + hm(new Date(D.now)) + '.') : '')
       + (push === 'off' || push === 'install' ? bellCard() : '')
-      + (worst >= D.threshold ? ban(`${esc(a.label)}: ${Math.round(worst)}% limitu`, free ? `Wolny limit ma ${esc(free.label)}.` : 'Żadne inne konto nie ma wolnego limitu.') : '')
-      + `<div class="card focus in1">${lim('5 godzin', a.five)}<div class="who">${ring(a, 88, 5.5, 68)}<div class="clip" data-raw style="font-size:18px;font-weight:600;margin-top:6px">${esc(a.label)}</div><div class="s clip"${a.email ? ' data-raw' : ''}>${esc(a.email || 'Niezalogowane')}</div></div>${lim('Tydzień', a.seven)}${old || a.open == null ? '' : `<div class="s st${a.open ? ' on' : ''}"><i></i><span>${a.open ? 'Używane teraz' : 'Claude jest zamknięty'}</span></div>`}<div class="x pl" data-raw>${esc(a.planName || '')}</div>${old ? '' : '<div class="work" id="work" data-raw></div>'}</div>`
+      + (worst >= D.threshold ? ban(`${esc(nameOf(a))}: ${Math.round(worst)}% limitu`, free ? `Wolny limit ma ${esc(nameOf(free))}.` : 'Żadne inne konto nie ma wolnego limitu.') : '')
+      + `<div class="card focus in1">${lim('5 godzin', a.five)}<div class="who">${ring(a, 88, 5.5, 68)}<div class="clip" data-raw style="font-size:18px;font-weight:600;margin-top:6px">${esc(nameOf(a))}</div><div class="s clip"${a.email ? ' data-raw' : ''}>${esc(a.email ? mailOf(a) : 'Niezalogowane')}</div></div>${lim('Tydzień', a.seven)}${old || a.open == null ? '' : `<div class="s st${a.open ? ' on' : ''}"><i></i><span>${a.open ? 'Używane teraz' : 'Claude jest zamknięty'}</span></div>`}<div class="x pl" data-raw>${esc(a.planName || '')}</div>${old ? '' : '<div class="work" id="work" data-raw></div>'}</div>`
       + (rest.length ? `<h2>Pozostałe</h2><div class="tiles2">${rest.join('')}</div>` : '') + map;
   },
   czaty() {
@@ -289,14 +303,65 @@ const views = {
     const body = {
       main: () => box([row('Twoje imię', 'Widać je w raporcie PDF, w zapisanych czatach i w nazwie kopii.', `<span class="v" data-raw>${esc(D.name || '–')}</span>`), row('Język', 'Obejmuje też wyspę, powiadomienia i panel w telefonie.', `<span class="v" data-raw>${{ pl: 'Polski', en: 'English', ru: 'Русский', zh: '中文' }[lang()]}</span>`), row('Foldery według projektu', 'Czaty z tego samego projektu trafiają do jednego folderu w Cambio.', sw(s.autoFolder))]) + box([row('Wygląd okna', '', pick({ dark: 'Ciemny', light: 'Jasny', auto: 'Automatyczny' }, s.theme)), row('Kolor', 'Paski, przełączniki i wykresy.', '<span class="swatch"></span>')]) + box([row('Przełącz konto', 'Otwiera listę kont nad każdym programem.', `<span class="v" data-raw>${esc(s.hotAcc || '–')}</span>`), row('Znajdź czat', 'Wpisz kilka liter i naciśnij Enter.', `<span class="v" data-raw>${esc(s.hotFind || '–')}</span>`)]),
       isle: () => box([row('Dynamic island', 'Panel u góry ekranu. Znika przy filmach i prezentacjach na pełnym ekranie.', sw(s.island)), row('Czaty na wyspie', '«Automatycznie» pokazuje przypięte, a gdy ich nie ma, ostatnio używane.', pick({ auto: 'Automatycznie', recent: 'Ostatnie', mixed: 'Mieszane' }, s.isleChats)), row('Historia schowka', 'Zapisuje skopiowane teksty tylko na tym komputerze, zaszyfrowane.', sw(s.clip)), row('Na pasku', '', chips([['cover', 'Okładka'], ['rings', 'Limity'], ['tokens', 'Tokeny z dziś'], ['clock', 'Zegar']]))]),
-      acc: () => box([['codex', 'Codex', 'Tokeny i limity.'], ['opencode', 'OpenCode', 'Tokeny i koszt, bez limitów.'], ['antigravity', 'Antigravity', 'Tokeny i limity.']].map(x => row(`<span data-raw>${x[1]}</span>`, x[2], sw(ag.includes(x[0]))))),
+      acc: () => box([row('Na które konto przełączać', s.pick === 'order' ? 'Na następne z listy. Konto zużyte w 80% lub więcej pomijam, a gdy wszystkie takie są, wybieram to z największym zapasem.' : 'Na to, które ma najwięcej wolnego limitu.', s.pick === 'order' ? `<span class="v" data-raw>${esc([...new Set([].concat(s.order || []).concat(D.accounts.map(a => a.id)))].map(i => (D.accounts.find(a => a.id === i) || {}).label).filter(Boolean).join(' → '))}</span>` : v('Największy zapas'))]) + box([['codex', 'Codex', 'Tokeny i limity.'], ['opencode', 'OpenCode', 'Tokeny i koszt, bez limitów.'], ['antigravity', 'Antigravity', 'Tokeny i limity.']].map(x => row(`<span data-raw>${x[1]}</span>`, x[2], sw(ag.includes(x[0]))))),
       note: () => box([row('Gdy kończy się limit', '«Przełącz sam» czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie.', pick({ off: 'Wyłączone', notify: 'Powiadom', auto: 'Przełącz sam' }, s.watch)), row('Próg', 'Limit 5 godzin albo tygodniowy.', v(D.threshold + '%')), row('Gdy limit się odnowi', 'Dla kont, które miały zużyte co najmniej 80%.', sw(s.noteReset)), row('Gdy Claude skończy albo czeka', 'Tylko gdy patrzysz na inny program, a odpowiedź trwała ponad 30 sekund.', sw(s.noteDone)), row('Powiadom na telefon', 'Gdy Claude skończy albo czeka, a nikogo nie ma przy komputerze od minuty.', sw(s.notePhone))]),
+      wid: widgetCards,
       web: () => box([row('Podgląd w telefonie', { lan: 'Otworzy ją telefon w tym samym Wi-Fi, po wpisaniu kodu. Tylko do podglądu, bez powiadomień.', server: 'Komputer wysyła dane na Twój serwer. Panel działa wszędzie i wysyła powiadomienia.' }[s.webMode] || '', pick({ off: 'Wyłączony', lan: 'W tej sieci', server: 'Na serwerze' }, s.webMode))]),
       safe: () => box([row('Zwykła kopia co tydzień', last ? `Ostatnia: ${dmy(last)} ${hm(last)}. Folder Dokumenty\\Cambio\\Kopie.` : 'Zostają trzy ostatnie. Folder Dokumenty\\Cambio\\Kopie.', sw(s.weekBackup)), row('Wysyłaj kopię na serwer', 'Przez SSH z kluczem, bez hasła. Na serwerze zostają trzy ostatnie zwykłe i jedna pełna.', sw(s.backSend))]) + box([row('Raport co poniedziałek', 'Zapisuje się w folderze Dokumenty\\Cambio\\Raporty.', sw(s.weekReport))]) + box([row('Wersja ' + esc(D.version || '1.0.0'), '', ''), row('Instaluj aktualizacje automatycznie', 'Cambio uruchomi się wtedy ponownie. Claude zostaje otwarty.', sw(s.autoUpdate))]),
     };
-    return `<div class="tools">${seg('set', [['main', 'Ogólne'], ['isle', 'Wyspa'], ['acc', 'Konta i limity'], ['note', 'Powiadomienia'], ['web', 'Panel i telefon'], ['safe', 'Kopia i aktualizacje']], U.set)}</div>${bellCard()}<p class="s" style="margin:0 4px 12px">Tu tylko podgląd. Ustawienia zmienisz w Cambio na komputerze.</p><div class="stack">${body[U.set]()}</div>`;
+    return `<div class="tools">${seg('set', [['main', 'Ogólne'], ['wid', 'Widgety'], ['isle', 'Wyspa'], ['acc', 'Konta i limity'], ['note', 'Powiadomienia'], ['web', 'Panel i telefon'], ['safe', 'Kopia i aktualizacje']], U.set)}</div>${U.set === 'wid' ? '' : bellCard() + '<p class="s" style="margin:0 4px 12px">Tu tylko podgląd. Ustawienia zmienisz w Cambio na komputerze.</p>'}<div class="stack">${body[U.set]()}</div>`;
   },
 };
+// Widget na iPhone: gotowy kod do aplikacji Scriptable. Pobieram go zawczasu, bo Safari pozwala kopiowac tylko od razu po dotknieciu.
+let CODE = '', copied = '';
+async function loadCode() { if (CODE) return; try { const r = await fetch('/api/widget.js'); if (r.ok) { CODE = await r.text(); const b = $('#wcopy'); if (b) b.disabled = false; } } catch (e) { } }
+// Wyglad widgetu zapisuje panel, a widget sciaga go razem z danymi. Podglad uruchamia ten sam kod co telefon.
+let LOOK = null, wMod = null, wSay = '', wWait = 0;
+const SW = ['#D97757', '#5A9BD5', '#9B72CF', '#3BA99C', '#F5A524', '#30D158', '#D0648A'];
+async function loadWidget() {
+  loadCode(); if (!LOOK) try { LOOK = (await (await fetch('/api/widget')).json()).look; if (inWid()) draw(); } catch (e) { }
+  drawWidget();
+}
+const inWid = () => tab === 'ustawienia' && U.set === 'wid';
+async function drawWidget() {
+  try { if (!wMod) wMod = import('/api/widget-preview.js'); const e = await (await wMod).view(U.wsize), b = $('#wview'); if (!b) return; b.replaceChildren(e); const k = Math.min(1, (b.clientWidth - 24) / e.offsetWidth); e.style.zoom = k; } catch (e) { wMod = null; }
+}
+async function setLook(o) {
+  Object.assign(LOOK, o); wSay = '';
+  try { const r = await post('/api/widget-look', o); if (!r.ok) throw 0; LOOK = await r.json(); } catch (e) { wSay = 'Nie udało się zapisać. Sprawdź połączenie i spróbuj jeszcze raz.'; }
+  draw();
+}
+// Zdjecie zmniejszam w telefonie do 1000 pikseli, zeby widget wczytywal je szybko.
+async function pickPhoto(f) {
+  try {
+    const u = URL.createObjectURL(f), i = new Image(); i.src = u; await i.decode(); const k = Math.min(1, 1000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); await setLook({ photo: c.toDataURL('image/jpeg', .82).split(',')[1] });
+  } catch (e) { wSay = 'Nie mogę otworzyć tego zdjęcia'; draw(); }
+}
+function widgetCards() {
+  loadWidget(); const l = LOOK || {}, bg = l.bg === 'auto' ? 'dark' : l.bg, own = SW.some(c => c.toLowerCase() === (l.bar || '').toLowerCase());
+  const line = (t, c) => `<div class="set"><div>${t}</div>${c}</div>`, swatch = (c, on, t) => `<button data-bar="${c}" aria-label="${t}" aria-pressed="${on}" style="background:${c || 'var(--accent)'}"></button>`;
+  return `<div class="card list"><div class="wtop">${seg('wsize', [['small', 'Mały'], ['medium', 'Średni'], ['large', 'Duży']], U.wsize)}<div id="wview" data-raw></div><div class="s">${{ small: 'Używane konto: limit 5 godzin i tydzień.', medium: 'Wszystkie konta: oba limity i godzina odnowienia.', large: 'Pracujące czaty, konta i tokeny.' }[U.wsize]}</div></div>
+    ${line('Tło', seg('wbg', [['dark', 'Ciemne'], ['light', 'Jasne'], ['color', 'Kolor'], ['photo', 'Zdjęcie']], bg))}
+    ${bg === 'color' ? line('Kolor tła', `<input type="color" id="wcolor" value="${esc(l.color)}" aria-label="Kolor tła">`) : ''}
+    ${bg === 'photo' || U.wbg ? line('Zdjęcie w tle', `<label class="btn">${l.photo ? 'Zmień zdjęcie' : 'Wybierz zdjęcie'}<input type="file" id="wphoto" accept="image/*"></label>`) : ''}
+    ${bg === 'photo' ? line('Przyciemnienie', seg('wdim', [['0.25', 'Lekkie'], ['0.45', 'Średnie'], ['0.65', 'Mocne']], l.dim)) : ''}
+    ${line('Kolor pasków', `<div class="sws">${SW.map((c, i) => swatch(c, (l.bar || '').toLowerCase() === c.toLowerCase(), 'Kolor ' + (i + 1))).join('')}<input type="color" id="wbar" value="${esc(l.bar || '#D97757')}" aria-label="Własny kolor"${own ? '' : ' class="on"'}></div>`)}
+    ${wSay ? `<div class="set" role="status" style="color:var(--crit)">${wSay}</div>` : ''}</div>
+    <div class="card widget"><b>Dodaj widget do iPhone'a</b><p class="s">Wklejasz go raz. Kolejne zmiany wyglądu widget pobierze sam.</p>
+    <ol class="s"><li>Zainstaluj darmową aplikację Scriptable.</li><li>Dotknij «Kopiuj kod».</li><li>W Scriptable dotknij plusa, wklej kod i nazwij go Cambio.</li><li>Przytrzymaj ekran początkowy, dodaj widget Scriptable i wybierz rozmiar.</li><li>Przytrzymaj widget, wybierz «Edytuj widget», a w polu Script wskaż Cambio.</li></ol>
+    <div class="bt"><button class="btn main" id="wcopy"${CODE ? '' : ' disabled'}>Kopiuj kod</button><a class="btn" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Pobierz Scriptable</a></div>
+    ${copied ? `<div class="s" role="status" style="color:var(--t1);margin-top:8px">${copied}</div>` : ''}${copied === NOCOPY ? `<textarea class="field" id="wcode" readonly data-raw rows="5">${esc(CODE)}</textarea>` : ''}
+    <p class="x">iPhone odświeża widgety co kilkanaście minut. Kod jest tylko dla Ciebie, nie wysyłaj go nikomu.</p></div>`;
+}
+const NOCOPY = 'Telefon nie pozwolił skopiować. Zaznacz cały kod poniżej i skopiuj go.';
+async function copyCode() {
+  let ok = false;
+  try { if (navigator.clipboard && isSecureContext) { await navigator.clipboard.writeText(CODE); ok = true; } } catch (e) { }
+  // Strona w tej sieci dziala bez https i nie ma dostepu do schowka, wiec kopiuje zaznaczony tekst.
+  if (!ok) { const t = document.createElement('textarea'); t.value = CODE; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.append(t); t.select(); t.setSelectionRange(0, CODE.length); try { ok = document.execCommand('copy'); } catch (e) { } t.remove(); }
+  copied = ok ? 'Skopiowano. Teraz otwórz Scriptable i dotknij plusa.' : NOCOPY; draw();
+}
 function chatList() {
   const q = U.q.trim().toLowerCase(), l = (D.chats || []).filter(c => (U.filter === 'all' || c[U.filter]) && (!U.tag || (U.tag === 'rem' ? c.rem : U.tag[0] === 'f' ? 'f:' + c.f === U.tag : (c.c || []).includes(U.tag.slice(2)))) && (!q || (c.title + ' ' + c.folder).toLowerCase().includes(q)));
   const fo = Object.fromEntries((D.folders || []).map(f => [f.id, f])), td = now(); let h = '', prev = '';
@@ -320,7 +385,7 @@ function draw() {
   $('#title').textContent = TABS.find(x => x[0] === tab)[1]; $('#title').src = null; for (const n of $('#title').childNodes) n.src = n.data;
   // Przy pisaniu odswieza sie sama lista, zeby pole nie tracilo kursora. Ruch tylko po zmianie widoku.
   const f = document.activeElement; if (f && f.id === 'q' && tab === 'czaty') $('#list').innerHTML = chatList(); else if (!(f && f.type === 'date')) { const at = $$('.seg').map(x => x.scrollLeft), k = [tab, U.range, U.agent, U.what, U.rrange, U.from, U.to].join(); $('#view').classList.toggle('play', k !== played); const same = k === played; played = k; $('#view').innerHTML = views[tab](); $$('.seg').forEach((x, i) => { x.scrollLeft = at[i] || 0; if (!same) { const b = x.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft + b.offsetWidth > x.clientWidth + x.scrollLeft) x.scrollLeft = b.offsetLeft - 20; } }); }
-  trAll(document.body); drawLive();
+  drawEye(); trAll(document.body); drawLive();
 }
 const go = t => { tab = t; history.replaceState(null, '', '#' + t); scrollTo(0, 0); $('main').scrollTop = 0; draw(); };
 
@@ -336,9 +401,9 @@ function drawLive() {
   // Na zakladce Konta lista siedzi w karcie uzywanego konta, a w Czatach nad wyszukiwarka.
   const home = tab === 'konta', w = $('#work'), e = home ? w : $('#live'); if (home || !D || !liveOn || tab !== 'czaty') $('#live').textContent = ''; if (w) w.hidden = !liveOn; if (!e || !D || !liveOn || !(home || tab === 'czaty')) return;
   if (!WORK.length) { e.innerHTML = `<p class="s" style="margin:0 4px">${esc(tr('Żaden czat teraz nie pracuje'))}</p>`; return; }
-  e.innerHTML = `<h2${home ? '' : ' style="margin-top:0"'}>${esc(tr('Teraz pracują'))}</h2><div class="${home ? 'list' : 'card list'}">` + WORK.map(c => {
+  e.innerHTML = `<h2${home ? '' : ' style="margin-top:0"'}>${esc(tr('Teraz pracują'))}</h2><div class="${home ? 'list' : 'card list'}">` + WORK.map((c, i) => {
     const wait = c.act === 'Czeka na Ciebie', u = /^https:\/\/claude\.ai\/code\/session_\w+$/.test(c.url || ''), sub = [tr(c.act), c.agents ? tr(`Agenci: ${c.agents}`) : ''].filter(Boolean).join('  ·  ');
-    return `<${u ? `a href="${esc(c.url)}" target="_blank" rel="noopener"` : 'div'} class="row"><i class="beat${wait ? ' wait' : ''}"></i><div><div class="n clip">${esc(c.title || tr('Nowy czat'))}</div><div class="x clip">${esc(sub)}</div></div><time data-since="${Number(c.since) || 0}"></time></${u ? 'a' : 'div'}>`;
+    return `<${u ? `a href="${esc(c.url)}" target="_blank" rel="noopener"` : 'div'} class="row"><i class="beat${wait ? ' wait' : ''}"></i><div><div class="n clip">${esc(home && HIDE ? tr(`Czat ${i + 1}`) : c.title || tr('Nowy czat'))}</div><div class="x clip">${esc(sub)}</div></div><time data-since="${Number(c.since) || 0}"></time></${u ? 'a' : 'div'}>`;
   }).join('') + '</div>'; tickLive();
 }
 function tickLive() { $$('main time').forEach(t => { t.textContent = ago(Date.now() + gap - t.dataset.since); }); }
@@ -352,7 +417,7 @@ setInterval(loadLive, 5000); setInterval(tickLive, 1000);
 
 async function login(code) { return (await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).ok; }
 function askCode() {
-  if ($('#code')) return; D = null; $('#live').textContent = ''; $('#side').hidden = true; $('#title').textContent = 'Cambio';
+  if ($('#code')) return; D = null; $('#live').textContent = ''; $('#side').hidden = true; $('#eye').hidden = true; $('#title').textContent = 'Cambio';
   $('#view').innerHTML = '<form class="card" id="gate"><b>Wpisz kod</b><div class="s" id="why">Znajdziesz go w aplikacji Cambio: Ustawienia, Panel i telefon.</div><div><input class="field" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" aria-label="Kod"><button class="btn main">Otwórz</button></div></form>'; trAll(document.body);
   $('#gate').onsubmit = async e => { e.preventDefault(); if (await login($('#code').value)) { $('#code').blur(); load(); } else $('#why').textContent = tr('Kod się nie zgadza'); };
 }
@@ -361,7 +426,8 @@ async function load() {
     let r = await fetch('/api/data');
     if (r.status === 401 && location.hash.length === 9) { const c = location.hash.slice(1); history.replaceState(null, '', '/'); tab = 'konta'; if (await login(c)) r = await fetch('/api/data'); }
     if (r.status === 401) return askCode(); if (!r.ok) throw 0;
-    D = await r.json(); localStorage.setItem('lang', D.lang || 'pl'); draw(); if (!liveOn) loadLive();
+    D = await r.json(); localStorage.setItem('lang', D.lang || 'pl'); if (inWid() && $('#wview')) drawWidget(); else draw(); // przy wyborze koloru strona nie moze sie przerysowac
+    if (!liveOn) loadLive();
   } catch (e) { if (!D) { $('#view').innerHTML = '<p class="s">Nie mogę połączyć się z panelem. Sprawdź, czy komputer działa i jesteś w tej samej sieci.</p>'; trAll(document.body); } }
 }
 // Powiadomienia na tym telefonie: zawsze widac, czy dzialaja, a jesli nie, to co zrobic.
@@ -418,12 +484,16 @@ async function bell(b) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.parentNode.dataset.seg;
   if (b.dataset.t) go(b.dataset.t); else if (b.id === 'find') { go('czaty'); $('#q').focus(); } else if (b.id === 'more') { U.limit += 100; draw(); }
-  else if (/^bell/.test(b.id)) bell(b);
+  else if (b.id === 'eye') { HIDE = !HIDE; try { localStorage.setItem('hide', HIDE ? '1' : '0'); } catch (e) { } draw(); }
+  else if (/^bell/.test(b.id)) bell(b); else if (b.id === 'wcopy') copyCode();
   else if (b.dataset.tag) { U.tag = U.tag === b.dataset.tag ? '' : b.dataset.tag; U.limit = 60; draw(); }
+  else if (s === 'wbg') { const v = b.dataset.v; U.wbg = ''; if (v === 'photo' && !(LOOK && LOOK.photo)) { U.wbg = 'photo'; draw(); } else setLook({ bg: v }); }
+  else if (s === 'wdim') setLook({ dim: Number(b.dataset.v) }); else if (b.dataset.bar) setLook({ bar: b.dataset.bar });
   else if (s) { U[s] = b.dataset.v; U.limit = 60; draw(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { U.q = e.target.value; U.limit = 60; $('#list').innerHTML = chatList(); trAll($('#list')); } });
-document.addEventListener('change', e => { const x = e.target; if ((x.id === 'from' || x.id === 'to') && x.value) { U[x.id] = x.value; x.blur(); draw(); } });
+document.addEventListener('input', e => { const x = e.target; if (x.id !== 'wcolor' && x.id !== 'wbar') return; clearTimeout(wWait); const v = x.value, o = x.id === 'wcolor' ? { color: v } : { bar: v }; wWait = setTimeout(async () => { Object.assign(LOOK, o); try { await post('/api/widget-look', o); } catch (e) { } drawWidget(); }, 350); });
+document.addEventListener('change', e => { const x = e.target; if (x.id === 'wphoto' && x.files[0]) { U.wbg = ''; pickPhoto(x.files[0]); return; } if ((x.id === 'from' || x.id === 'to') && x.value) { U[x.id] = x.value; x.blur(); draw(); } });
 // Klawiatura na iPhonie potrafi zostawic przesunieta strone.
 document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60));
 addEventListener('hashchange', () => { tab = tabOf(location.hash.slice(1)); draw(); });

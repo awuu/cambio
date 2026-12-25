@@ -45,6 +45,23 @@ function Get-ReserveRow {
     $s = Stack -H @(); Fill-Segments $s @(@('Wyłączona', 0), @('10%', 10), @('20%', 20), @('30%', 30)) $script:cfg.reserve { param($b, $e) $script:cfg.reserve = [int]$b.Tag; $script:reserveSeen = @{}; Save-Settings }
     return New-Setting 'Rezerwa na pilne sprawy' 'Cambio ostrzeże, gdy zaczniesz zużywać odłożoną część limitu.' (Box $s '#14FFFFFF' 9 '2')
 }
+function Get-OrderRows {
+    # Na ktore konto przelaczyc, gdy konczy sie limit.
+    $s = Stack -H @(); Fill-Segments $s @(@('Największy zapas', 'free'), @('Moja kolejność', 'order')) $script:cfg.pick { param($b, $e) $script:cfg.pick = $b.Tag; Save-Settings; Update-Settings }
+    New-Setting 'Na które konto przełączać' $(if ($script:cfg.pick -eq 'order') { 'Na następne z listy. Konto zużyte w 80% lub więcej pomijam, a gdy wszystkie takie są, wybieram to z największym zapasem.' } else { 'Na to, które ma najwięcej wolnego limitu.' }) (Box $s '#14FFFFFF' 9 '2')
+    if ($script:cfg.pick -ne 'order') { return }
+    $l = @(Get-SwitchOrder); $i = 0
+    foreach ($id in $l) {
+        $a = $script:Accounts | Where-Object { $_.Id -eq $id } | Select-Object -First 1; $u = Get-Usage $id; $i++
+        $no = Text '' 13.5 '#9CEBEBF5' 'SemiBold' '0,0,14,0'; $no.Text = "$i"; $no.VerticalAlignment = 'Center'; $no.MinWidth = 12
+        $n = Text '' 13.5 '#F4F4F5'; $n.Text = $a.Label
+        $d = Text $(if ($null -eq $u) { 'Brak odczytu limitu' } else { 'Wykorzystane: {0:0}%' -f $u }) 12 '#9CEBEBF5' 'Normal' '0,2,0,0'
+        $up = Btn 'E70E' 'Icon' $id { param($b, $e) Move-SwitchOrder $b.Tag -1; Update-Settings } 'Wyżej'; $up.IsEnabled = $i -gt 1
+        $dn = Btn 'E70D' 'Icon' $id { param($b, $e) Move-SwitchOrder $b.Tag 1; Update-Settings } 'Niżej'; $dn.IsEnabled = $i -lt $l.Count
+        foreach ($b in $up, $dn) { if (-not $b.IsEnabled) { $b.Opacity = 0.3 } }
+        $r = Columns @($no, (Stack @($n, $d)), (Stack -H @($up, $dn))) @('Auto', '*', 'Auto'); $r.Margin = '16,9,16,9'; $r
+    }
+}
 function Add-ReserveMark {
     # Kreska na pasku limitu: za nia zaczyna sie rezerwa.
     param($Bar)

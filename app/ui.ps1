@@ -306,7 +306,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; pick = 'free'; order = @(); hide = $false; noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
@@ -471,7 +471,7 @@ $mainXaml = @"
     <Grid Grid.Column="1" Margin="0,44,0,0">
       <ScrollViewer x:Name="PageAccounts" VerticalScrollBarVisibility="Disabled">
         <StackPanel Margin="34,0,34,8">
-          <DockPanel><Button x:Name="AddAccount" DockPanel.Dock="Right" Content="Dodaj konto" VerticalAlignment="Center"/><TextBlock DockPanel.Dock="Top" Text="Konta" Style="{DynamicResource Title}"/></DockPanel>
+          <DockPanel><Button x:Name="AddAccount" DockPanel.Dock="Right" Content="Dodaj konto" VerticalAlignment="Center"/><Button x:Name="HideData" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock DockPanel.Dock="Top" Text="Konta" Style="{DynamicResource Title}"/></DockPanel>
           <StackPanel x:Name="Cards"/>
         </StackPanel>
       </ScrollViewer>
@@ -939,9 +939,16 @@ function New-Menu {
 # Po zmianie zdjecia najpierw karta konta, wyspa chwile pozniej.
 function Update-Photo { if ($testMode -or $ui.NavAccounts.IsChecked) { Update-Accounts }; if (-not $testMode) { [void]$win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ if ($isle.IsVisible) { Step-Island } }) } }
 function Remove-Photo { param([string]$Id) Remove-Item -LiteralPath (Get-PhotoPath $Id), (Get-PhotoSource $Id), (Get-BadgePath $Id) -ErrorAction SilentlyContinue }
+# Oczko na zakladce Konta: zamiast nazw kont, e-maili, zdjec i tytulow czatow sa numery i kropki. Dane na dysku sie nie zmieniaja.
+function Get-ShownName { param($Account) if (-not $script:cfg.hide) { return $Account.Label }; return L "Konto $([array]::IndexOf(@($script:Accounts | ForEach-Object { $_.Id }), $Account.Id) + 1)" }
+function Set-HideData { param([bool]$On) $script:cfg.hide = $On; Save-Settings; Update-Accounts }
+function Update-HideButton {
+    $On = [bool]$script:cfg.hide; $ui.HideData.Content = [string][char]$(if ($On) { 0xE890 } else { 0xED1A }); $ui.HideData.ToolTip = L $(if ($On) { 'Pokaż dane' } else { 'Ukryj nazwy, e-maile i tytuły czatów' })
+}
 # Klikniecie w logo otwiera menu: zdjecie, emoji z kolorem, kadrowanie, usuwanie.
 function New-AvatarButton {
     param($Account, [double]$Size)
+    if ($script:cfg.hide) { $i = [array]::IndexOf(@($script:Accounts | ForEach-Object { $_.Id }), $Account.Id); $b = Box (Text "$($i + 1)" ($Size * 0.4) 'White' 'Bold' '0' 'Center') $avatarColors[$i % $avatarColors.Count] ($Size / 2) '0'; $b.Width = $Size; $b.Height = $Size; $b.VerticalAlignment = 'Center'; return $b }
     $g = New-Object Windows.Controls.Grid; $g.Width = $Size; $g.Height = $Size; $g.Cursor = 'Hand'; $g.VerticalAlignment = 'Center'; $g.ToolTip = L 'Zdjęcie, emoji i kolor'
     $cam = Glyph 'E70F' ($Size * 0.36) '#FFFFFF'; $cam.HorizontalAlignment = 'Center'
     $over = Box $cam '#99000000' ($Size / 2) '0'; $over.Opacity = 0
@@ -997,8 +1004,8 @@ function New-EditLabel {
         [void]$t.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Input, [Action]{ if ($script:nameEdit) { [void]$script:nameEdit.Focus(); $script:nameEdit.SelectAll() } }) })
     return $g
 }
-function New-NameLabel { param($Account, [double]$Size) return New-EditLabel $Account.Label $Size 'SemiBold' $Account { param($b, $keep) Save-Name $b $keep } }
-function Get-ChatTitle { param([string]$Id, [string]$Title) if ($null -eq $script:chatNames) { $script:chatNames = Get-Edits }; $e = $script:chatNames[$Id]; if ($Id -and $e -and $e.title) { return [string]$e.title }; return $Title }
+function New-NameLabel { param($Account, [double]$Size) if ($script:cfg.hide) { $t = Text '' $Size '#F5F5F7' 'SemiBold'; $t.Text = Get-ShownName $Account; return $t }; return New-EditLabel $Account.Label $Size 'SemiBold' $Account { param($b, $keep) Save-Name $b $keep } }
+function Get-ChatTitle { param([string]$Id, [string]$Title) if ($null -eq $script:chatNames) { $script:chatNames = Get-Edits }; $e = $script:chatNames[$Id]; if ($Id -and $e -and $e.title) { return [string]$e.title }; if ($Id -and $script:claudeNames[$Id]) { return [string]$script:claudeNames[$Id] }; return $Title }
 function New-ChatLabel {
     param([string]$Id, [string]$Title, [double]$Size, [string]$Weight = 'Normal')
     if ($Id -notmatch '^local_') { $t = Text '' $Size '#F5F5F7' $Weight; $t.Text = $Title; return $t }
@@ -1040,16 +1047,19 @@ function New-AccountButton {
     $b.VerticalAlignment = 'Center'; return $b
 }
 function Test-SignedOut { param($Account) $s = $script:state[$Account.Id]; return [bool]($s -and -not $s.email) }
+# Dwa wiersze: ile zuzyte i za ile sie odnowi.
+function Get-LimitText { param($Five, $Seven) return @(foreach ($x in @(@('5 godzin', $Five), @('Tydzień', $Seven))) { $w = $x[1]; "$($x[0]) $(Pct $w)$(if ($w -and $w.Left) { '  ·  ' + $(if ($w.Left -eq 'odnowiony') { 'odnowiony' } else { "odnowi się $($w.Left)" }) })" }) -join "`n" }
 function New-AgentTile {
     param($g)
     $five = Get-Window $g.five; $seven = Get-Window $g.seven; $has = Test-Agent $g.id
-    $txt = $(if ($five -and $seven) { "5 godzin $(Pct $five)  ·  Tydzień $(Pct $seven)" } elseif ($seven) { "Tydzień $(Pct $seven)" } elseif ($five) { "5 godzin $(Pct $five)" } elseif ($g.tokens) { "$(Fmt $g.tokens) tokenów łącznie" } elseif (-not $has) { 'Niezainstalowany' } else { 'Jeszcze bez zużycia' })
+    $txt = $(if ($five -and $seven) { Get-LimitText $five $seven } elseif ($seven) { (Get-LimitText $null $seven).Split("`n")[1] } elseif ($five) { (Get-LimitText $five $null).Split("`n")[0] } elseif ($g.tokens) { "$(Fmt $g.tokens) tokenów łącznie" } elseif (-not $has) { 'Niezainstalowany' } else { 'Jeszcze bez zużycia' })
     $n = Stack @((Text $g.name 13.5 '#F5F5F7' 'SemiBold'), (Text $txt 12 '#9CEBEBF5' 'Normal' '0,1,8,0')) -Margin '12,0,0,0'; $n.VerticalAlignment = 'Center'
     $b = Btn $(if ($has) { 'Otwórz' } else { 'Zainstaluj' }) 'Btn' $g.id { param($b, $e) Open-Agent $b.Tag $false }; $b.VerticalAlignment = 'Center'
     return New-Card (Columns @((New-AgentIcon $g 32), $n, $b) @('Auto', '*', 'Auto')) '14,11'
 }
 # Uklad 1: uzywane konto duze na srodku, reszta w kaflach pod spodem.
 function New-AccountFocus {
+    $dots = [string][char]0x2022 * 12
     $a = Get-ActiveAccount; $p = Get-Pair $a.Id; $s = $script:state[$a.Id]; $c = Get-AccountColor $a; $u = Get-Usage $a.Id; $isOpen = $script:openIds -contains $a.Id
     $side = { param($Label, $w, $Kind)
         $n = Text (Pct $w) 34 '#FFFFFF' 'SemiBold' '0,0,0,0' 'Center'; $n.FontFamily = 'Segoe UI Variable Display, Segoe UI'
@@ -1057,7 +1067,7 @@ function New-AccountFocus {
         $x = Stack @((Text $Label 12.5 '#B3EBEBF5' 'Normal' '0' 'Center'), $n, $b, (Text $(if (-not $w) { 'Brak odczytu limitu' } elseif ($w.Left) { $(if ($w.Left -eq 'odnowiony') { 'Limit odnowiony' } else { "Odnowi się $($w.Left)" }) } else { ' ' }) 12 '#80EBEBF5' 'Normal' '0,8,0,0' 'Center')); $x.VerticalAlignment = 'Center'; $x }
     $ring = Ring 88 5.5 $(if ($null -ne $u) { $u } else { 0 }) $null $(if ($u -ge 85) { '#FF5A4F' } else { $c }); $av = New-AvatarButton $a 68; $av.HorizontalAlignment = 'Center'; [void]$ring.Children.Add($av); $ring.HorizontalAlignment = 'Center'
     $nm = New-NameLabel $a 18; $nm.HorizontalAlignment = 'Center'; $nm.Margin = '0,6,0,0'
-    $plan = Format-Plan $s; $sub = Text $(if ($s -and $s.email) { $s.email } else { 'Niezalogowane' }) 12 '#9CEBEBF5' 'Normal' '0,2,0,0' 'Center'
+    $plan = Format-Plan $s; $sub = Text $(if ($s -and $s.email) { if ($script:cfg.hide) { $dots } else { $s.email } } else { 'Niezalogowane' }) 12 '#9CEBEBF5' 'Normal' '0,2,0,0' 'Center'
     $go = New-AccountButton $a $true; $go.HorizontalAlignment = 'Center'; $go.Margin = '0,9,0,0'
     $mid = Stack @($ring, $nm, $sub, $go)
     $g = New-Object Windows.Controls.Grid; [void]$g.Children.Add((Columns @((& $side '5 godzin' $p.Five 'five'), $mid, (& $side 'Tydzień' $p.Seven 'seven')) @('*', '270', '*')))
@@ -1066,13 +1076,13 @@ function New-AccountFocus {
     $end = Stack -H @($(if ($plan) { Text $plan 12 '#80EBEBF5' }), (New-RemoveButton $a)); $end.HorizontalAlignment = 'Right'; $end.VerticalAlignment = 'Top'; [void]$g.Children.Add($end)
     if ($script:work.Count) { $g = Stack @($g, (New-WorkList)) } else { $script:workRows = @() }
     $card = New-Card $g '18,13,18,13'; $card.Margin = '0,16,0,0'; [void]$ui.Cards.Children.Add($card)
-    $note = Get-Note $s; if ($note) { [void]$ui.Cards.Children.Add((Text $note 11.5 '#73EBEBF5' 'Normal' '4,8,0,0')) }; $sp = New-SpikeLine $a.Id; if ($sp) { [void]$ui.Cards.Children.Add($sp) }
+    $note = Get-Note $s; if ($note) { [void]$ui.Cards.Children.Add((Text $note 11.5 '#73EBEBF5' 'Normal' '4,8,0,0')) }; $sp = $(if (-not $script:cfg.hide) { New-SpikeLine $a.Id }); if ($sp) { [void]$ui.Cards.Children.Add($sp) }
     $rows = @(foreach ($o in $script:Accounts) {
         if ($o.Id -eq $a.Id) { continue }
         $q = Get-Pair $o.Id; $v = Get-Usage $o.Id; $r = Ring 44 3.5 $(if ($null -ne $v) { $v } else { 0 }) $null $(if ($v -ge 85) { '#FF5A4F' } else { Get-AccountColor $o }); $av = New-AvatarButton $o 32; $av.HorizontalAlignment = 'Center'; [void]$r.Children.Add($av)
-        $m = $script:state[$o.Id]; $ml = $(if ($m -and $m.email) { Text $m.email 12 '#9CEBEBF5' 'Normal' '0,1,8,0' }); if ($ml) { $ml.ToolTip = $m.email }
-        $n = Stack @((New-NameLabel $o 13.5), $ml, (Text $(if (Test-SignedOut $o) { 'Niezalogowane' } else { "5 godzin $(Pct $q.Five)  ·  Tydzień $(Pct $q.Seven)" }) 12 '#9CEBEBF5' 'Normal' '0,1,6,0')) -Margin '11,0,0,0'; $n.VerticalAlignment = 'Center'
-        New-Card (Columns @($r, $n, (New-AccountButton $o $false), (New-RemoveButton $o)) @('Auto', '*', 'Auto', 'Auto')) '13,10,8,10'
+        $m = $script:state[$o.Id]; $ml = $(if ($m -and $m.email) { Text $(if ($script:cfg.hide) { $dots } else { $m.email }) 12 '#9CEBEBF5' 'Normal' '0,1,8,0' }); if ($ml -and -not $script:cfg.hide) { $ml.ToolTip = $m.email }
+        $n = Stack @((New-NameLabel $o 13.5), $ml, (Text $(if (Test-SignedOut $o) { 'Niezalogowane' } else { Get-LimitText $q.Five $q.Seven }) 12 '#9CEBEBF5' 'Normal' '0,1,6,0')) -Margin '11,0,0,0'; $n.VerticalAlignment = 'Center'
+        New-Card (Columns @($r, $n, (New-AccountButton $o $false), (New-RemoveButton $o)) @('Auto', '*', 'Auto', 'Auto')) '13,7,8,7'
     })
     $rows += @(foreach ($g in @(Get-Agents)) { New-AgentTile $g })
     if ($rows.Count) { [void]$ui.Cards.Children.Add((Section 'Pozostałe')); [void]$ui.Cards.Children.Add((New-TileGrid $rows $(if ($rows.Count -le 4) { 2 } else { 3 }))) }
@@ -1081,7 +1091,7 @@ function New-AccountFocus {
 function Update-Side { if ($script:stats) { $ui.SideInfo.Text = L "Dziś $(Fmt $script:stats.today.tokens) tokenów`n$(Usd $script:stats.today.cost)" } }
 function Update-Accounts {
     if ($script:nameEdit) { return }
-    $ui.Cards.Children.Clear()
+    Update-HideButton; $ui.Cards.Children.Clear()
     New-AccountFocus
     $ui.Banners.Children.Clear()
     $act = Get-ActiveAccount; $pair = Get-Pair $act.Id
@@ -1089,8 +1099,8 @@ function Update-Accounts {
     # Gdy powiadomienia sa wlaczone, to samo mowi juz okienko w rogu ekranu.
     if ($worst -and $worst.Percent -ge $script:cfg.threshold -and $script:cfg.watch -eq 'off') {
         $c = Find-Candidate $act.Id
-        if ($c) { Add-Banner 'limit' "$($act.Label): $(Pct $worst) limitu" "Wolny limit ma $($c.Label)." 'Przełącz' { param($b, $e) Request-Switch $b.Tag } $c $true }
-        else { Add-Banner 'limit' "$($act.Label): $(Pct $worst) limitu" 'Żadne inne konto nie ma wolnego limitu.' '' $null $null $true }
+        if ($c) { Add-Banner 'limit' "$(Get-ShownName $act): $(Pct $worst) limitu" "Wolny limit ma $(Get-ShownName $c)." 'Przełącz' { param($b, $e) Request-Switch $b.Tag } $c $true }
+        else { Add-Banner 'limit' "$(Get-ShownName $act): $(Pct $worst) limitu" 'Żadne inne konto nie ma wolnego limitu.' '' $null $null $true }
     }
     $mails = @($script:Accounts | ForEach-Object { $s = $script:state[$_.Id]; if ($s -and $s.email) { $s.email } })
     if (@($mails | Sort-Object -Unique).Count -lt $mails.Count) { Add-Banner 'same' 'Dwa profile, jedno konto' 'Limit jest wspólny. Usuń jedno i dodaj inne.' '' $null $null $false }
@@ -1198,7 +1208,7 @@ function New-HomeMap {
     # Mapa na stronie Konta. Kwadraty dopasowuja sie do wolnego miejsca, a gdy go brakuje, karta sie chowa.
     param([double]$Free)
     if (-not $script:stats -or -not $script:stats.table) { return }
-    $size = [Math]::Min(18, [Math]::Floor(($Free - 72) / 7)); $low = $size -lt 17; if ($low) { $size = [Math]::Min(17, [Math]::Floor(($Free - 38) / 7)); if ($size -lt 7) { return } } # nizsze okno: bez naglowka, cale miejsce na kwadraty
+    $size = [Math]::Min(18, [Math]::Floor(($Free - 72) / 7)); $low = $size -lt 17; if ($low) { $size = [Math]::Min(17, [Math]::Floor(($Free - 38) / 7)); if ($size -lt 6) { return } } # nizsze okno: bez naglowka, cale miejsce na kwadraty
     $per = @{}; foreach ($r in @($script:stats.table)) { if ($r.a -eq 'claude' -or @($script:cfg.agents) -contains $r.a) { $per[$r.d] += [double]$r.t } }; if (-not $per.Count) { return }
     $now = (Get-Date).Date; $width = [Math]::Max(600, $ui.PageAccounts.ActualWidth - 68) - 34; $old = ($now - [datetime](@($per.Keys | Sort-Object)[0])).Days; $weeks = [int][Math]::Max(16, [Math]::Min([Math]::Floor(($width - 210) / $size), [Math]::Ceiling($old / 7) + 1))
     $run = 0; $d = $now; if (-not $per[$d.ToString('yyyy-MM-dd')]) { $d = $d.AddDays(-1) }; while ($per[$d.ToString('yyyy-MM-dd')]) { $run++; $d = $d.AddDays(-1) }
@@ -1547,6 +1557,7 @@ function Update-Settings {
                 (New-ChipSetting 'Po rozwinięciu' $isleFull)))
         }
         'acc' {
+            , (New-Group (Get-OrderRows))
             , (New-Group @((Get-ReserveRow), (New-Setting 'Nazwa konta na oknie Claude' 'Czarny pasek z nazwą i kolorem konta u góry okna, gdy masz co najmniej dwa konta.' (New-CfgToggle 'edge'))))
             , (Section 'Agenci')
             , (New-Group @((& $agent 'codex' 'Codex' 'Tokeny i limity.'), (& $agent 'opencode' 'OpenCode' 'Tokeny i koszt, bez limitów.'), (& $agent 'antigravity' 'Antigravity' 'Tokeny i limity.')))
@@ -1590,7 +1601,7 @@ function New-LinkRow {
     return Stack -H @($t, (New-CopyButton $Url 'Kopiuj adres'))
 }
 function Get-PanelRows {
-    $mode = $script:cfg.webMode
+    $mode = $script:cfg.webMode; $widget = 'Otwórz panel w telefonie, potem Ustawienia, Widgety. Tam wybierzesz wygląd i skopiujesz kod.'
     $sg = Stack -H @(); Fill-Segments $sg @(@('Wyłączony', 'off'), @('W tej sieci', 'lan'), @('Na serwerze', 'server')) $mode { param($b, $e) Set-WebMode $b.Tag }
     $desc = switch ($mode) { 'lan' { 'Otworzy ją telefon w tym samym Wi-Fi, po wpisaniu kodu. Tylko do podglądu, bez powiadomień.' } 'server' { 'Komputer wysyła dane na Twój serwer. Panel działa wszędzie i wysyła powiadomienia.' } default { 'Limity, analiza i ranking w telefonie. Tylko do podglądu.' } }
     $rows = @((New-Setting 'Podgląd w telefonie' $desc (Box $sg '#14FFFFFF' 9 '2')))
@@ -1605,10 +1616,11 @@ function Get-PanelRows {
             $r = Columns @($txt, (New-Qr $i.qr 116)) @('*', 'Auto'); $r.Margin = '16,14,16,14'; $rows += $r
             if (-not (Test-Firewall)) { $rows += New-Setting 'Strona nie otwiera się w telefonie?' 'Zapora Windows może ją blokować. Zgoda obejmie tylko urządzenia z tej samej sieci.' (Btn 'Odblokuj' 'Btn' $null { Open-Firewall }) }
         }
+        $rows += New-Setting 'Widget na iPhone' $widget (Text '')
         $rows += New-Setting 'Powiadomienia na telefonie' 'Wysyła je panel na serwerze, bo telefon wymaga strony z https.' (Btn 'Włącz' 'Btn' $null { Show-PhoneSetup })
     } elseif ($mode -eq 'server') {
         $ws = Read-Json (Join-Path $DataDir 'web-status.json')
-        if ($script:cfg.webUrl) { $l = New-LinkRow $script:cfg.webUrl; $l.Margin = '16,10,16,10'; $rows += $l }
+        if ($script:cfg.webUrl) { $l = New-LinkRow $script:cfg.webUrl; $l.Margin = '16,10,16,10'; $rows += $l; $rows += New-Setting 'Widget na iPhone' $widget (Text '') }
         $rows += New-Setting 'Adres serwera' ($script:cfg.webUrl + $(if ($ws -and $ws.ok) { "`nDane wysłane $(Ago $ws.at)." } elseif ($ws) { "`n$($ws.message)" })) (Btn 'Zmień' 'Btn' $null { Show-Sheet -Title 'Adres serwera' -Msg 'Pełny adres panelu, zaczyna się od https://' -Ok 'Połącz' -InputText $script:cfg.webUrl -Action { param($a, $v) Set-WebUrl $v } })
         $rows += New-Setting 'Klucz' $(if (Test-Path -LiteralPath $KeyPath) { 'Zapisany. Serwer przyjmuje dane tylko z tym kluczem.' } elseif (Test-Tailnet) { 'Niepotrzebny, gdy serwer rozpoznaje Cię przez Tailscale.' } else { 'Nie ma klucza. Wpisz ten, który jest w CAMBIO_KEY na serwerze.' }) (Btn 'Zmień' 'Btn' $null { Show-Sheet -Title 'Klucz' -Msg 'Ten sam, który jest w CAMBIO_KEY na serwerze. Puste pole usuwa klucz.' -Ok 'Zapisz' -InputText '' -Action { param($a, $v) if ($v.Trim()) { [IO.File]::WriteAllText($KeyPath, $v.Trim(), $Utf8) } else { Remove-Item -LiteralPath $KeyPath -ErrorAction SilentlyContinue }; Connect-Server } })
     }
@@ -2274,7 +2286,7 @@ function Close-Sheet { $ui.Overlay.Visibility = 'Collapsed'; $script:busyUntil =
 $ui.DlgCancel.Add_Click({ Close-Sheet }); $ui.DlgOk.Add_Click($acceptSheet)
 $ui.DlgInput.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { & $acceptSheet } elseif ($e.Key -eq 'Escape') { $ui.Overlay.Visibility = 'Collapsed' } })
 
-$script:toastAction = $null; $script:toastArg = $null; $script:toastUntil = $null; $script:toastAuto = $false; $script:toastText = ''
+$script:toastAction = $null; $script:toastArg = $null; $script:toastUntil = $null; $script:toastAuto = $false; $script:toastText = ''; $script:toastKey = ''
 function Show-Toast {
     param([string]$Title, [string]$Msg, [string]$Ok, [scriptblock]$Action, $Arg, [int]$Seconds = 45, [switch]$Auto, [switch]$Red, [string]$For = '', [string]$Sound = '', $Turns = $null)
     $script:toastTurns = $Turns; if ($Sound) { [void](Play-Sound $Sound) }
@@ -2290,6 +2302,8 @@ $ui.TNo.Add_Click({ Close-Toast $false }); $ui.TYes.Add_Click({ Close-Toast $tru
 function Step-Toast {
     if (-not $script:toastUntil) { return }
     $left = [int][Math]::Ceiling(($script:toastUntil - (Get-Date)).TotalSeconds)
+    # Czat, ktory ruszyl w trakcie odliczania, tez ma dokonczyc. Potem odliczanie zacznie sie od nowa.
+    if ($left -le 0 -and $script:toastAuto -and $script:toastKey -and (Test-Working)) { Close-Toast $false; $script:notified[$script:toastKey] = 'waiting'; return }
     if ($left -le 0) { Close-Toast $script:toastAuto } elseif ($script:toastAuto) { $ui.TText.Text = L "$($script:toastText) Za $left s." }
 }
 
@@ -2358,7 +2372,7 @@ function Start-Switch {
         if (-not (Test-Router)) { Request-Router $Account; return }
         $script:signKeep = @(Get-OpenIds) -contains $Account.Id
         Show-Sheet -Title 'Otwieram okno logowania' -Msg 'Claude działa dalej, niczego nie zamykam.' -Ok 'OK' -Busy
-    } else { Show-Sheet -Title "Otwieram: $($Account.Label)" -Msg $(if (@(Get-OpenIds).Count) { 'Zamykam Claude, przenoszę czaty, nazwy i przypięcia, otwieram konto...' } else { 'Uzupełniam czaty i otwieram konto...' }) -Ok 'OK' -Busy }
+    } else { Show-Sheet -Title "Otwieram: $(Get-ShownName $Account)" -Msg $(if (@(Get-OpenIds).Count) { 'Zamykam Claude, przenoszę czaty, nazwy i przypięcia, otwieram konto...' } else { 'Uzupełniam czaty i otwieram konto...' }) -Ok 'OK' -Busy }
     $script:resume = $null; $script:wasBusy = @(if (-not $ForSignIn) { try { Get-BusyChats } catch { } })
     Remove-Item -LiteralPath (Join-Path $DataDir 'switch-error.txt') -ErrorAction SilentlyContinue
     $script:switchSignIn = $ForSignIn; $script:switchTo = $Account
@@ -2450,6 +2464,7 @@ foreach ($x in @(@('Claude Code', 'claude'), @('Codex', 'codex'), @('OpenCode', 
 }
 }
 $script:addMenu = $null
+$ui.HideData.Style = (Get-Dict)['Icon']; $ui.HideData.Add_Click({ Set-HideData (-not $script:cfg.hide) })
 $ui.AddAccount.Add_Click({ if (-not $script:addMenu) { Build-AddMenu }; $addMenu.PlacementTarget = $ui.AddAccount; $addMenu.Placement = 'Bottom'; $addMenu.VerticalOffset = 6; $addMenu.IsOpen = $true })
 # Nowe konto nie pyta o nazwe. Auto = nazwa przyjdzie z konta po zalogowaniu (Set-AutoLabel), potem mozna ja zmienic.
 function Add-ClaudeAccount {
@@ -2480,14 +2495,23 @@ function Set-AutoLabel {
 # ============================================================ Pilnowanie limitow
 
 function Find-Candidate {
-    # Zalogowane konto na innym adresie, z najmniejszym zuzyciem i ponizej progu.
-    param([string]$ActiveId, [double]$Below = $script:cfg.threshold)
+    # Zalogowane konto na innym adresie i ponizej progu: z najmniejszym zuzyciem albo nastepne w kolejnosci uzytkownika.
+    param([string]$ActiveId, [double]$Below = $script:cfg.threshold, [switch]$Free)
     $mail = $script:state[$ActiveId].email
-    return $script:Accounts | Where-Object { $s = $script:state[$_.Id]; $_.Id -ne $ActiveId -and $s -and $s.email -and $s.email -ne $mail -and $null -ne (Get-Usage $_.Id) -and (Get-Usage $_.Id) -lt $Below } | Sort-Object { Get-Usage $_.Id } | Select-Object -First 1
+    $ok = @($script:Accounts | Where-Object { $s = $script:state[$_.Id]; $_.Id -ne $ActiveId -and $s -and $s.email -and $s.email -ne $mail -and $null -ne (Get-Usage $_.Id) -and (Get-Usage $_.Id) -lt $Below })
+    if ($script:cfg.pick -eq 'order' -and -not $Free) {
+        # Konto z resztka limitu starczyloby na chwile, dlatego przepuszcza nastepne. Gdy wszystkie sa prawie pelne, wygrywa najwiekszy zapas.
+        $l = @(Get-SwitchOrder); $at = [array]::IndexOf([string[]]$l, $ActiveId)
+        for ($i = 1; $i -le $l.Count; $i++) { $id = $l[($at + $i) % $l.Count]; $a = $ok | Where-Object { $_.Id -eq $id } | Select-Object -First 1; if ($a -and (Get-Usage $id) -lt 80) { return $a } }
+    }
+    return $ok | Sort-Object { Get-Usage $_.Id } | Select-Object -First 1
 }
+# Kolejnosc z ustawien. Konta, ktorych tam jeszcze nie ma, ida na koniec.
+function Get-SwitchOrder { $all = @($script:Accounts | ForEach-Object { [string]$_.Id }); $own = @($script:cfg.order | Where-Object { $all -contains $_ }); return @($own) + @($all | Where-Object { $own -notcontains $_ }) }
+function Move-SwitchOrder { param([string]$Id, [int]$By) $l = [Collections.ArrayList]@(Get-SwitchOrder); $i = $l.IndexOf($Id); $n = $i + $By; if ($i -lt 0 -or $n -lt 0 -or $n -ge $l.Count) { return }; $l.RemoveAt($i); $l.Insert($n, $Id); $script:cfg.order = @($l); Save-Settings }
 # Jednym kliknieciem na konto z najwiekszym wolnym limitem.
 function Get-QuickTarget {
-    $act = Get-ActiveAccount; $u = Get-Usage $act.Id; $c = Find-Candidate $act.Id 101
+    $act = Get-ActiveAccount; $u = Get-Usage $act.Id; $c = Find-Candidate $act.Id 101 -Free
     if (-not $c) { return @{ To = $null; Act = $act; U = $u } }
     if ($null -ne $u -and $u -le (Get-Usage $c.Id)) { return @{ To = $act; Act = $act; U = $u } }
     return @{ To = $c; Act = $act; U = $u }
@@ -2508,12 +2532,13 @@ function Watch-Limits {
     if ($script:notified[$key] -eq 'done') { return }
     $label = ($script:Accounts | Where-Object { $_.Id -eq $id } | Select-Object -First 1).Label; $title = '{0}: {1:0}% limitu' -f $label, $use
     $c = Find-Candidate $id
-    if (-not $c) { $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "Żadne inne zalogowane konto nie ma wolnego limitu. Odnowienie $((Get-Window $w).Left)." '' $null; return }
+    # Bez wolnego konta mowi o tym raz, ale pilnuje dalej: inne konto moze sie w tym czasie odnowic.
+    if (-not $c) { if ($script:notified[$key] -eq 'none') { return }; $script:notified[$key] = 'none'; Show-Toast -For $id -Red $title "Żadne inne zalogowane konto nie ma wolnego limitu. Odnowienie $((Get-Window $w).Left)." '' $null; return }
     $free = 'Na «{0}» wykorzystane jest {1:0}%.' -f $c.Label, (Get-Usage $c.Id)
     # Przy dwoch otwartych oknach tylko powiadomienie: samo przelaczenie zamkneloby oba.
     if ($script:cfg.watch -eq 'notify' -or $script:openIds.Count -gt 1) { $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "$free Czaty zostają." "Przełącz na $($c.Label)" { param($a) Request-Switch $a } $c 60; return }
-    if (Test-Busy 120) { if (-not $script:notified[$key]) { $script:notified[$key] = 'waiting'; Show-Toast -For $id -Red $title "Przełączę na «$($c.Label)», gdy Claude skończy pracę." 'Przełącz teraz' { param($a) Start-Switch $a $false } $c 12 }; return }
-    $script:notified[$key] = 'done'; Show-Toast -For $id -Red $title "Przełączam na «$($c.Label)»." 'Teraz' { param($a) Start-Switch $a $false } $c 20 -Auto
+    if (Test-Working) { if ($script:notified[$key] -ne 'waiting') { $script:notified[$key] = 'waiting'; Write-Log "Limit: czekam, aż Claude skończy pracę."; Show-Toast -For $id -Red $title "Przełączę na «$($c.Label)», gdy Claude skończy pracę." 'Przełącz teraz' { param($a) Start-Switch $a $false } $c 12 }; return }
+    $script:notified[$key] = 'done'; $script:toastKey = $key; Write-Log 'Limit: przełączam konto za 20 s.'; Show-Toast -For $id -Red $title "Przełączam na «$($c.Label)»." 'Teraz' { param($a) Start-Switch $a $false } $c 20 -Auto
 }
 
 # ============================================================ Pierwszy start
@@ -2575,10 +2600,10 @@ function Get-PageKey {
     $hash = { param($o) [Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($o) }
     if ($P -eq 'Accounts') {
         $k = foreach ($a in $script:Accounts) { $s = $script:state[$a.Id]; $q = Get-Pair $a.Id; $f = New-Object IO.FileInfo((Get-PhotoPath $a.Id)); "$($a.Id)|$($a.Label)|$($s.email)|$(Format-Plan $s)|$(Get-Note $s)|$($q.Five.Percent)|$($q.Five.Left)|$($q.Seven.Percent)|$($q.Seven.Left)|$(if ($f.Exists) { $f.LastWriteTimeUtc.Ticks })" }
-        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$($script:workKey)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
+        return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:openIds -join ',')|$(@($script:cfg.agents) -join ',')|$($script:cfg.threshold)|$($script:cfg.reserve)|$($script:cfg.hide)|$($script:workKey)|$(@($script:spikes.Values | ForEach-Object { $_.To.Ticks }) -join ',')|$($script:routerActive)|$(& $hash $script:stats)|$([int]$ui.PageAccounts.ActualWidth)|$([int]$ui.PageAccounts.ActualHeight)|$($k -join '|')"
     }
     if ($P -eq 'Rtk') { return "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:rtk.installed)|$($script:rtk.ours)|$($script:rtk.hook)|$($script:rtk.version)|$($script:rtk.saved)|$($script:rtk.count)|$($script:rtkRange)|$($ui.RtkFrom.Text)|$($ui.RtkTo.Text)|$($script:rtkErr)|$($script:rtkDo)|$(if ($ui.NavRtk.IsChecked) { [Math]::Floor((Get-Date).Ticks / 1800000000) })" }
-    if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
+    if ($P -eq 'Settings') { return "$($script:themeRev)|$($script:langCol)|$($script:setTab)|$(& $hash $script:stats.agents)|$($script:lanSeen)|$([FolderSize]::Full)|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')|$(if ($script:setTab -in 'web', 'safe') { (Get-Date).ToString('HH:mm') } elseif ($script:setTab -eq 'acc') { @($script:Accounts | ForEach-Object { Get-Usage $_.Id }) -join ',' })|$($script:cfg | ConvertTo-Json -Compress -Depth 3)" }
     if ($P -eq 'Chats') { Get-ChatList }
     $k = "$($script:themeRev)|$($script:langCol)|$((Get-Date).Date.Ticks)|$($script:chatKey)"
     if ($P -ne 'Chats') { $k += "|$([Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($script:stats))|$(@($script:cfg.agents) -join ',')|$(@($script:Accounts | ForEach-Object { $_.Label }) -join ',')" }
@@ -2738,7 +2763,7 @@ $timer.Add_Tick({
         # W trakcie pisania okno nie robi nic innego. Zalegle odswiezenia nadrabia zaraz potem.
         if ($script:tick % 10 -eq 0) { $script:dueTen = $true }; if ($script:tick % 60 -eq 0) { $script:dueAll = $true }
         if (((Get-Date) - $script:typedAt).TotalSeconds -lt 1.5) { return }
-        $lap = 'okna'; $lapAt = $sw.ElapsedMilliseconds; $changed = Invoke-Jobs; if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'zadania' }; $lapAt = $sw.ElapsedMilliseconds
+        $lap = 'okna'; $lapAt = $sw.ElapsedMilliseconds; $changed = Invoke-Jobs; Step-Names; if ($sw.ElapsedMilliseconds - $lapAt -gt 700) { $lap = 'zadania' }; $lapAt = $sw.ElapsedMilliseconds
         if ($isle.IsVisible -and (Get-Date) -gt $script:mediaHold -and (Update-Media)) { $changed = $true }
         if ($script:isleOpen) { Update-MediaBar }; if ($script:workRows.Count -and $win.IsVisible -and $ui.NavAccounts.IsChecked) { Step-WorkTime }
         if ($script:sizeWait -and [FolderSize]::Full -ge 0) { $script:sizeWait = $false; if ($ui.NavSettings.IsChecked -and $script:setTab -eq 'safe') { Update-Settings } }

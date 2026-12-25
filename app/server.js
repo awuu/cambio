@@ -75,7 +75,7 @@ function panel() {
   return d;
 }
 // Ustawienia, ktore widac w panelu. Bez adresow i kluczy.
-const SHOWN = ['theme', 'accent', 'lang', 'autoFolder', 'hotAcc', 'hotFind', 'island', 'isleMode', 'isleChats', 'isleOff', 'clip', 'agents', 'watch', 'threshold', 'noteReset', 'noteDone', 'notePhone', 'awake', 'webMode', 'weekBackup', 'lastBackup', 'backSend', 'weekReport', 'autoUpdate'];
+const SHOWN = ['theme', 'accent', 'lang', 'autoFolder', 'hotAcc', 'hotFind', 'island', 'isleMode', 'isleChats', 'isleOff', 'clip', 'agents', 'watch', 'threshold', 'pick', 'order', 'noteReset', 'noteDone', 'notePhone', 'awake', 'webMode', 'weekBackup', 'lastBackup', 'backSend', 'weekReport', 'autoUpdate'];
 const planName = s => ({ team: /premium|tier_1/.test(s.seatTier || '') ? 'Team Premium' : 'Team Standard', max: /20x/.test(s.tier || '') ? 'Max 20x' : 'Max 5x', pro: 'Pro', enterprise: 'Enterprise' }[s.plan] || '');
 // Zdjecie konta idzie osobno od danych, pod skrotem swojej tresci.
 function photo(id, all) {
@@ -131,7 +131,7 @@ function live() {
   const d = read(LIVE, null); if (!d || !Array.isArray(d.chats) || !(Date.now() - d.at < 150000)) return [];
   if (HOST || !d.chats.length) return d.chats;
   const names = new Map(chats().chats.map(c => [c.id, c.title]));
-  return d.chats.map(c => { const f = talk(c.cli); return { id: c.id, title: names.get(c.id) || '', since: c.since, act: f ? doing(f) : 'Pracuje', agents: f ? helpers(f) : 0, url: chatUrl(c.url) ? c.url : undefined }; });
+  return d.chats.map(c => { const f = talk(c.cli); return { id: c.id, title: c.name || names.get(c.id) || '', since: c.since, act: f ? doing(f) : 'Pracuje', agents: f ? helpers(f) : 0, url: chatUrl(c.url) ? c.url : undefined }; });
 }
 // Zegary komputera i serwera moga sie roznic, dlatego poczatek pracy przesuwa sie o te roznice.
 function takeLive(j) {
@@ -159,6 +159,36 @@ function tr(t, lang) {
   const e = LANG.exact.find(x => x[0] === t); if (e) return e[c];
   for (const p of LANG.patterns) { const m = t.match(new RegExp(p[0])); if (m) return p[c].replace(/\$(\d)/g, (_, i) => tr(m[i], lang)); }
   return t;
+}
+// Skrot danych dla widgetu na telefonie. Uzywane konto jest pierwsze. Bez e-maili, zdjec i listy czatow.
+const LOOK = path.join(DATA, 'widget.json'), PHOTO = path.join(DATA, 'widget.jpg'), HEX = /^#[0-9a-f]{6}$/i;
+function look(s = {}) {
+  const l = read(LOOK, {}) || {}; let photo; try { photo = crypto.createHash('sha256').update(fs.readFileSync(PHOTO)).digest('hex').slice(0, 16); } catch (e) { }
+  return { bg: ['dark', 'light', 'color', 'photo'].includes(l.bg) && (l.bg !== 'photo' || photo) ? l.bg : { light: 'light', auto: 'auto' }[s.theme] || 'dark', color: HEX.test(l.color) ? l.color : '#24405c', bar: HEX.test(l.bar) ? l.bar : HEX.test(s.accent) ? s.accent : '#D97757', own: HEX.test(l.bar) || undefined, dim: [.25, .45, .65].includes(l.dim) ? l.dim : .45, photo };
+}
+function setLook(j) {
+  if (!j || typeof j !== 'object') return false; const l = read(LOOK, {}) || {};
+  if (j.photo !== undefined) { const b = Buffer.from(String(j.photo), 'base64'); if (b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return false; fs.writeFileSync(PHOTO + '.tmp', b); fs.renameSync(PHOTO + '.tmp', PHOTO); l.bg = 'photo'; }
+  if (['dark', 'light', 'color', 'photo'].includes(j.bg)) l.bg = j.bg; if (HEX.test(j.color)) l.color = j.color; if (j.bar === '' || HEX.test(j.bar)) l.bar = j.bar; if ([.25, .45, .65].includes(j.dim)) l.dim = j.dim;
+  save(LOOK, l); return true;
+}
+function widget(d, work) {
+  const L = t => tr(t, d.lang), w = x => x ? { p: Math.round(x.percent), r: x.resetsAtMs || null } : null, a = d.accounts.filter(x => x.email), on = a.find(x => x.open), days = {};
+  for (const r of d.table) if (r.d) days[r.d] = (days[r.d] || 0) + (r.t || 0);
+  const item = x => ({ n: x.label || x.name, on: x === on, f: w(x.five), s: w(x.seven) });
+  return {
+    now: Date.now(), at: d.now, lang: d.lang || 'pl', look: look(d.set),
+    accounts: (on ? [on, ...a.filter(x => x !== on)] : a).map(item), agents: d.agents.filter(x => x.five || x.seven).map(item),
+    work: work.map(c => ({ n: c.title || L('Nowy czat'), a: L(c.act), w: c.act === 'Czeka na Ciebie', s: c.since })),
+    days: Object.fromEntries(Object.entries(days).sort().slice(-8)),
+    t: { five: L('5 godzin'), week: L('Tydzień'), accounts: L('Konta'), work: L('Teraz pracują'), idle: L('Żaden czat teraz nie pracuje'), today: L('Dzisiaj'), days7: L('7 dni'), reset: L('odnowiony'), until: L('do'), since: L('od'), state: L('Stan z'), k: L('tys.'), m: L('mln'), b: L('mld') },
+  };
+}
+// Gotowy kod do wklejenia w Scriptable, z adresem tego panelu. Klucz otwiera tylko dane widgetu.
+const widgetPreview = code => fs.readFileSync(path.join(WEB, 'widget-preview.js'), 'utf8').replace('/*KOD*/', () => code);
+function widgetCode(host, lang) {
+  const L = t => tr(t, lang), put = { __URL__: (LAN || !HOST ? 'http://' : 'https://') + host, __KEY__: byCode() ? widgetKey() : '', __TEXT__: { offline: L(!LAN && /\.ts\.net(:|$)/.test(host) ? 'Brak połączenia z panelem. Włącz Tailscale.' : 'Brak połączenia z panelem.'), empty: L('Panel czeka na dane z komputera'), pick: L('Wybierz rozmiar do podglądu'), sizes: [L('Mały'), L('Średni'), L('Duży')], close: L('Zamknij') } };
+  return fs.readFileSync(path.join(WEB, 'widget.js'), 'utf8').replace(/__(URL|KEY|TEXT)__/g, k => JSON.stringify(put[k]));
 }
 function alerts(d, sent) {
   const out = [], seen = new Set();
@@ -192,6 +222,7 @@ const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8'
 const FILES = { '/lang.json': 'lang.json', '/': 'index.html', '/sw.js': 'sw.js', '/manifest.webmanifest': 'manifest.webmanifest', '/icon-180.png': 'icon-180.png', '/icon-512.png': 'icon-512.png' };
 const same = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 const ticket = () => crypto.createHmac('sha256', CODE).update('cambio-panel').digest('base64url');
+const widgetKey = () => crypto.createHmac('sha256', CODE).update('cambio-widget').digest('base64url');
 const byCode = () => LAN || (HOST && !OWNER);
 function allowed(req) {
   const host = String(req.headers.host || '').toLowerCase();
@@ -236,6 +267,11 @@ function serve() {
         if (!CODE || !same(String(JSON.parse(b).code || '').trim().toLowerCase(), CODE.toLowerCase())) { fails.push(Date.now()); return send(403, '{}'); }
         res.setHeader('Set-Cookie', `cambio=${ticket()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000${LAN ? '' : '; Secure'}`); return send(200, '{"ok":true}');
       }
+      if ((url === '/api/widget' || url === '/api/widget-photo') && req.method === 'GET') {
+        const key = byCode() && CODE && (LAN || String(req.headers.host || '').toLowerCase() === HOST) && same(req.headers['x-cambio-widget'] || '', widgetKey());
+        if ((key || allowed(req)) && url === '/api/widget-photo') { let b; try { b = fs.readFileSync(PHOTO); } catch (e) { return send(404, '{}'); } return send(200, b, 'image/jpeg'); }
+        return key || allowed(req) ? send(200, JSON.stringify(widget(HOST ? panel() : data(), live()))) : send(byCode() ? 401 : 403, '{}');
+      }
       if (!allowed(req)) {
         if (byCode() && req.method === 'GET' && FILES[url]) return send(200, fs.readFileSync(path.join(WEB, FILES[url])), TYPES[path.extname(FILES[url])]);
         return send(byCode() ? 401 : 403, '{"error":"brak dostepu"}');
@@ -245,14 +281,16 @@ function serve() {
         if (url === '/api/live') return send(200, JSON.stringify({ now: Date.now(), chats: live() }));
         const ph = /^\/api\/photo\/([0-9a-f]{16})$/.exec(url);
         if (ph) { const b = ((HOST ? panel() : data()).photos || {})[ph[1]]; return b ? send(200, Buffer.from(b, 'base64'), 'image/png') : send(404, '{}'); }
+        if (url === '/api/widget.js' || url === '/api/widget-preview.js') { const c = widgetCode(req.headers.host, (HOST ? panel() : data()).lang); return url === '/api/widget.js' ? send(200, c, 'text/plain; charset=utf-8') : send(200, widgetPreview(c), TYPES['.js']); }
         if (url === '/api/key') return send(200, JSON.stringify({ key: vapid().pub }));
         if (FILES[url]) return send(200, fs.readFileSync(path.join(WEB, FILES[url])), TYPES[path.extname(FILES[url])]);
         return send(404, '{}');
       }
       const origin = req.headers.origin ? new URL(req.headers.origin).host : '';
       if (req.method !== 'POST' || origin !== req.headers.host || !/^application\/json/.test(req.headers['content-type'] || '')) return send(405, '{}');
-      let body = ''; for await (const c of req) { body += c; if (body.length > 8192) return send(413, '{}'); }
+      let body = ''; const most = url === '/api/widget-look' ? 1.5e6 : 8192; for await (const c of req) { body += c; if (body.length > most) return send(413, '{}'); }
       const j = JSON.parse(body || '{}');
+      if (url === '/api/widget-look') return setLook(j) ? send(200, JSON.stringify(look((HOST ? panel() : data()).set))) : send(400, '{}');
       if (url === '/api/subscribe') {
         if (!pushHost(j.endpoint) || !j.keys || Buffer.from(String(j.keys.p256dh), 'base64url').length !== 65 || Buffer.from(String(j.keys.auth), 'base64url').length !== 16) return send(400, '{}');
         const subs = read(SUBS, []).filter(s => s.endpoint !== j.endpoint).slice(-9);
@@ -359,5 +397,5 @@ async function main() {
   }
   serve();
 }
-module.exports = { qr, tr, encrypt, alerts, pushHost, data, live, takeLive, doing };
+module.exports = { qr, tr, encrypt, alerts, pushHost, data, live, takeLive, doing, widget, widgetCode, look, setLook };
 if (require.main === module) main();

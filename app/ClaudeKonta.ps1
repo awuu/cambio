@@ -221,9 +221,9 @@ function Backup-ProfileFiles {
     } catch { }
 }
 
+function Get-ChatDirs { return @($SharedDir) + @($script:Accounts | ForEach-Object { try { Get-ProfileDir $_ } catch { } }) }
 function Save-ChatDirs {
-    $dirs = @($SharedDir) + @($script:Accounts | ForEach-Object { try { Get-ProfileDir $_ } catch { } })
-    [IO.File]::WriteAllText($DirsPath, (ConvertTo-Json -InputObject @($dirs)), $Utf8)
+    [IO.File]::WriteAllText($DirsPath, (ConvertTo-Json -InputObject @(Get-ChatDirs)), $Utf8)
 }
 
 # Nowo zalogowane konto nie ma jeszcze folderu czatow; zakladam go, zeby synchronizacja od razu skopiowala tam czaty.

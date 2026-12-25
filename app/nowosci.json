@@ -1,5 +1,47 @@
 [
  {
+  "version": "1.4.0",
+  "date": "2026-12-25",
+  "items": [
+   [
+    "Widgety na iPhone|Trzy rozmiary: mały z używanym kontem, średni ze wszystkimi kontami i duży z pracującymi czatami. Tło, własne zdjęcie i kolory wybierzesz w panelu na telefonie: Ustawienia, Widgety.",
+    "iPhone widgets|Three sizes: small with the account in use, medium with all accounts and large with working chats. Choose the background, your own photo and colors in the panel on your phone: Settings, Widgets.",
+    "Виджеты на iPhone|Три размера: маленький с используемым аккаунтом, средний со всеми аккаунтами и большой с работающими чатами. Фон, своё фото и цвета выбираются в панели на телефоне: «Настройки», «Виджеты».",
+    "iPhone 小组件|三种尺寸：小号显示使用中的账户，中号显示所有账户，大号显示工作中的对话。在手机面板的“设置”中的“小组件”里选择背景、自己的照片和颜色。"
+   ],
+   [
+    "Własna kolejność kont|W Ustawieniach, w części Konta i limity, ustawisz, na które konto Cambio przełącza najpierw. Prawie zużyte konta pomija.",
+    "Your own account order|In Settings, under Accounts and limits, choose which account Cambio switches to first. Nearly used up accounts are skipped.",
+    "Свой порядок аккаунтов|В настройках, в разделе «Аккаунты и лимиты», можно выбрать, на какой аккаунт переключаться первым. Почти израсходованные пропускаются.",
+    "自定义账户顺序|在“设置”的“账户与限额”中选择优先切换到哪个账户，快用完的账户会跳过。"
+   ],
+   [
+    "Ukryj dane jednym kliknięciem|Oczko na zakładce Konta, w komputerze i w telefonie, zasłania nazwy kont, e-maile, zdjęcia i tytuły pracujących czatów. Przydaje się do zrzutów ekranu.",
+    "Hide details with one click|The eye on the Accounts page, on your computer and phone, covers account names, emails, photos and the titles of working chats. Handy for screenshots.",
+    "Скрыть данные одним щелчком|Глазок на вкладке «Аккаунты», на компьютере и в телефоне, закрывает имена, почту, фото и названия работающих чатов. Удобно для снимков экрана.",
+    "一键隐藏信息|电脑和手机的账户页上的眼睛图标会遮住账户名称、邮箱、照片和工作中对话的标题，适合截图时使用。"
+   ],
+   [
+    "Naprawione samo przełączanie konta|Cambio czekało na dwie minuty ciszy we wszystkich czatach, więc często nie przełączało wcale. Teraz przełącza, gdy tylko czaty skończą pracę.",
+    "Automatic switching fixed|Cambio waited for two quiet minutes in all chats, so it often never switched. Now it switches as soon as the chats finish.",
+    "Исправлено автоматическое переключение|Cambio ждал две минуты тишины во всех чатах и часто не переключал вовсе. Теперь переключает, как только чаты закончат работу.",
+    "修复自动切换|之前需要所有对话安静两分钟，因此常常不会切换。现在对话一完成就会切换。"
+   ],
+   [
+    "Pracujące czaty i nazwy z Claude|Lista na zakładce Konta pokazuje każdy pracujący czat zamiast «+1». Gdy zmienisz nazwę czatu w Claude, Cambio samo podmieni ją u siebie po kilku sekundach.",
+    "Working chats and names from Claude|The list on the Accounts page shows every working chat instead of “+1”. When you rename a chat in Claude, Cambio updates it by itself within seconds.",
+    "Работающие чаты и названия из Claude|Список на вкладке «Аккаунты» показывает каждый работающий чат вместо «+1». Если переименовать чат в Claude, Cambio сам обновит название через несколько секунд.",
+    "工作中的对话和来自 Claude 的名称|账户页的列表会显示每个工作中的对话，而不再是“+1”。在 Claude 中重命名对话后，Cambio 会在几秒内自动更新。"
+   ],
+   [
+    "Kiedy odnowi się limit na każdym koncie|Pozostałe konta pokazują teraz czas do odnowienia limitu 5 godzin i tygodniowego.",
+    "When each account resets|The other accounts now show the time left until their 5-hour and weekly limits reset.",
+    "Когда обновится лимит каждого аккаунта|Остальные аккаунты теперь показывают время до обновления лимита на 5 часов и недельного.",
+    "每个账户的限额何时重置|其他账户现在会显示 5 小时和每周限额距离重置的时间。"
+   ]
+  ]
+ },
+ {
   "version": "1.3.0",
   "date": "2026-12-25",
   "items": [

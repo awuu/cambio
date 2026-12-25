@@ -43,6 +43,8 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 **Automatyczne przełączanie** czeka, aż Claude skończy pisać, i daje 20 sekund na anulowanie. Dostaniesz też powiadomienie, gdy zużyty limit się odnowi.
 
+**Twoja kolejność:** ustaw, na które konto przejść, gdy jedno się skończy. Cambio pomija konto zużyte w 80% lub więcej, a gdy wszystkie takie są, wybiera to z największym zapasem.
+
 **Przerwana praca:** gdy przełączasz konto w trakcie pisania, Cambio zamyka Claude normalnie, dzięki czemu może on wrócić do pracy na drugim koncie. Jeśli czat nie wróci w ciągu dwóch minut, Cambio go pokaże i otworzysz go jednym kliknięciem.
 
 **Rezerwa:** odłóż 10, 20 albo 30% limitu na pilne sprawy, a Cambio ostrzeże, gdy zaczniesz ją zużywać.
@@ -57,13 +59,16 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 <div align="center"><img src="img/phone.png" alt="Panel w telefonie"></div>
 
-Te same konta, limity, wykresy, ranking i lista czatów w telefonie. Dodaj go do ekranu początkowego, a otworzy się jak aplikacja. Służy tylko do podglądu, więc nikt niczego z niego nie przełączy ani nie zmieni.
+Te same konta, limity, wykresy, ranking i lista czatów w telefonie. Dodaj go do ekranu początkowego, a otworzy się jak aplikacja. Konta i ustawienia są tam tylko do podglądu, więc nikt ich z niego nie przełączy.
 
 - **Teraz pracują:** widzisz, które czaty pracują, od jak dawna, co robią i ilu agentów im pomaga. Czat, który czeka na Ciebie, jest oznaczony. Ta sama lista jest na zakładce Konta w komputerze.
 - **W domowym Wi-Fi:** Ustawienia → Panel i telefon → W tej sieci, potem zeskanuj kod QR. Serwer nie jest potrzebny.
 - **Z każdego miejsca:** uruchom go na własnym serwerze w Dockerze. Zobacz [app/docker/README.md](../app/docker/README.md).
 - **Powiadomienia na telefonie:** serwer wysyła je, gdy limit się kończy oraz gdy Claude skończy albo czeka, a od minuty nikogo nie ma przy komputerze. Wymagają wersji na serwerze z HTTPS.
 - **Czaty w telefonie:** Cambio pokazuje czaty z włączonym Remote Control, które otworzysz w aplikacji Claude.
+- **Widgety na iPhone:** trzy rozmiary, każdy z inną treścią: używane konto, wszystkie konta albo pracujące czaty z kontami i tokenami. W panelu wybierz Ustawienia → Widgety, ustaw tło, zdjęcie i kolory, a gotowy kod wklej do darmowej aplikacji [Scriptable](https://scriptable.app). iOS odświeża widgety co kilkanaście minut.
+
+<div align="center"><img src="img/widgets.png" width="760" alt="Widgety na iPhone"></div>
 
 <a id="island"></a>
 
@@ -140,6 +145,7 @@ Polski, angielski, rosyjski i chiński. Ciemny i jasny motyw, sześć kolorów. 
 ### Co jeszcze
 
 - **Inni agenci:** Codex, OpenCode i Antigravity obok Claude
+- **Ukrywanie danych:** oczko na zakładce Konta zasłania nazwy kont, e-maile i tytuły czatów, w komputerze i w telefonie. Przydaje się do zrzutów ekranu
 - **Blokada** kodem PIN lub Windows Hello, domyślnie wyłączona
 - **Bez usypiania:** komputer podłączony do prądu nie zaśnie, gdy Claude pracuje
 - **Samouczek**, który oprowadza przy pierwszym uruchomieniu

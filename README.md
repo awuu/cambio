@@ -43,6 +43,8 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 **Automatic switching** waits until Claude stops writing and gives you 20 seconds to cancel. You also get a notification when a used-up limit resets.
 
+**Your order:** set which account comes next when one runs out. Cambio skips an account that has used 80% or more, and if all of them have, it picks the one with the most left.
+
 **Interrupted work:** when you switch while Claude is writing, Cambio closes it the normal way, so Claude can pick the work up again on the other account. If a chat does not come back within two minutes, Cambio shows it so you can open it with one click.
 
 **Reserve:** set 10, 20 or 30% of the limit aside for urgent work, and Cambio warns you when you start using it.
@@ -57,13 +59,16 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 <div align="center"><img src="docs/img/phone.png" alt="Phone panel"></div>
 
-The same accounts, limits, charts, ranking and chat list on your phone. Add it to the home screen and it opens like an app. It is view only, so nobody can switch or change anything from it.
+The same accounts, limits, charts, ranking and chat list on your phone. Add it to the home screen and it opens like an app. Accounts and settings are view only there, so nobody can switch them from it.
 
 - **Working now:** see which chats are working, for how long, what they are doing and how many agents help. A chat that waits for you is marked. The same list is on the Accounts page on your computer.
 - **On your home Wi-Fi:** Settings → Panel and phone → This network, then scan the QR code. No server needed.
 - **From anywhere:** run it on your own server with Docker. See [app/docker/README.md](app/docker/README.md).
 - **Notifications on your phone:** your server sends one when a limit runs low, and when Claude finishes or waits and nobody has been at the computer for a minute. They need the server version with HTTPS.
 - **Chats on your phone:** Cambio lists chats with Remote Control turned on, so you can open them in the Claude app.
+- **iPhone widgets:** three sizes, each with its own content: the account in use, all accounts, or working chats with accounts and tokens. In the panel choose Settings → Widgets, pick a background, a photo and colors, then paste the ready code into the free [Scriptable](https://scriptable.app) app. iOS refreshes widgets about every dozen minutes.
+
+<div align="center"><img src="docs/img/widgets.png" width="760" alt="iPhone widgets"></div>
 
 <a id="island"></a>
 
@@ -140,6 +145,7 @@ English, Polish, Russian and Chinese. Dark and light theme, six accent colors. G
 ### More
 
 - **Other agents:** Codex, OpenCode and Antigravity next to Claude
+- **Hide your data:** the eye on the Accounts page covers account names, e-mails and chat titles, on your computer and phone. Handy for screenshots
 - **Lock** with a PIN or Windows Hello, off by default
 - **Stays awake:** the computer does not go to sleep while Claude works, when plugged in
 - **Tutorial** that shows you around at the first start

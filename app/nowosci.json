@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.6.0",
+  "date": "2026-12-29",
+  "items": [
+   [
+    "Chrome przełącza się razem z kontem|Każde konto może mieć własny profil Chrome z wtyczką Claude. Przy przełączeniu Cambio otwiera właściwy. Włączysz to w Ustawieniach, w sekcji Konta i limity.",
+    "Chrome switches together with the account|Each account can have its own Chrome profile with the Claude extension. When you switch, Cambio opens the right one. Turn it on in Settings, under Accounts and limits.",
+    "Chrome переключается вместе с аккаунтом|У каждого аккаунта может быть свой профиль Chrome с расширением Claude. При переключении Cambio открывает нужный. Включается в настройках, в разделе аккаунтов и лимитов.",
+    "Chrome 随账户一起切换|每个账户都可以有自己的 Chrome 个人资料和 Claude 扩展。切换账户时，Cambio 会打开对应的个人资料。可在设置的账户和限额部分开启。"
+   ]
+  ]
+ },
+ {
   "version": "1.5.1",
   "date": "2026-12-25",
   "items": [

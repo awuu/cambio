@@ -45,6 +45,8 @@ Zawsze widzisz, ile limitu 5-godzinnego i tygodniowego zostało na każdym konci
 
 **Twoja kolejność:** ustaw, na które konto przejść, gdy jedno się skończy. Cambio pomija konto zużyte w 80% lub więcej, a gdy wszystkie takie są, wybiera to z największym zapasem.
 
+**Chrome idzie za kontem:** wtyczka Claude działa tylko na tym samym koncie co Claude. Raz ustawiasz każdemu kontu własny profil Chrome, a Cambio przy przełączeniu otwiera właściwy. Nie rusza haseł ani ciasteczek.
+
 **Przerwana praca:** gdy przełączasz konto w trakcie pisania, Cambio zamyka Claude normalnie, dzięki czemu może on wrócić do pracy na drugim koncie. Jeśli czat nie wróci w ciągu dwóch minut, Cambio go pokaże i otworzysz go jednym kliknięciem.
 
 **Rezerwa:** odłóż 10, 20 albo 30% limitu na pilne sprawy, a Cambio ostrzeże, gdy zaczniesz ją zużywać.

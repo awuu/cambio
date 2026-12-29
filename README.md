@@ -45,6 +45,8 @@ You always see how much of the 5-hour and weekly limit each account has left. Ca
 
 **Your order:** set which account comes next when one runs out. Cambio skips an account that has used 80% or more, and if all of them have, it picks the one with the most left.
 
+**Chrome follows the account:** the Claude extension only works on the same account as Claude. Give each account its own Chrome profile once, and Cambio opens the right one when you switch. It never touches your passwords or cookies.
+
 **Interrupted work:** when you switch while Claude is writing, Cambio closes it the normal way, so Claude can pick the work up again on the other account. If a chat does not come back within two minutes, Cambio shows it so you can open it with one click.
 
 **Reserve:** set 10, 20 or 30% of the limit aside for urgent work, and Cambio warns you when you start using it.

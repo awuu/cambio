@@ -62,6 +62,106 @@ function Get-OrderRows {
         $r = Columns @($no, (Stack @($n, $d)), (Stack -H @($up, $dn))) @('Auto', '*', 'Auto'); $r.Margin = '16,9,16,9'; $r
     }
 }
+# Wtyczka Claude w Chrome dziala tylko na tym samym koncie co Claude. Kazde konto ma wiec wlasny profil Chrome, a Cambio przy przelaczeniu otwiera jego okno.
+# Zadnych hasel ani ciasteczek nie czytam: z Chrome biore tylko nazwy profili i to, ktory profil ma otwarte okno.
+$script:chromeDir = Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data'; $script:chromeSeen = $null; $script:chromeRun = @()
+$script:chromeExt = 'fcoeoabgfenejglbffodgkkbkcdhcgfn'
+function Get-ChromeExe { foreach ($r in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) { if ($r) { $f = Join-Path $r 'Google\Chrome\Application\chrome.exe'; if (Test-Path -LiteralPath $f) { return $f } } } }
+function Get-ChromeProfiles {
+    # Id = nazwa folderu, Name = nazwa widoczna w Chrome.
+    $f = Join-Path $script:chromeDir 'Local State'; if (-not (Test-Path -LiteralPath $f)) { return }
+    $at = [IO.File]::GetLastWriteTimeUtc($f).Ticks
+    if (-not $script:chromeSeen -or $script:chromeSeen.At -ne $at) {
+        $l = @(); try {
+            $fs = New-Object IO.FileStream($f, 'Open', 'Read', 'ReadWrite, Delete'); try { $t = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
+            Add-Type -AssemblyName System.Web.Extensions; $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 64MB
+            $c = $js.DeserializeObject($t)['profile']['info_cache']; $l = @(foreach ($k in $c.Keys) { [pscustomobject]@{ Id = [string]$k; Name = [string]$c[$k]['name'] } })
+        } catch { }
+        $script:chromeSeen = @{ At = $at; List = $l }
+    }
+    return $script:chromeSeen.List
+}
+function Get-ChromeOwn { param([string]$Id) $h = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($Id)); return 'Cambio-' + ([BitConverter]::ToString($h, 0, 4) -replace '-', '').ToLower() }
+function Test-ChromeProfile { param([string]$Dir) return $Dir -and $Dir -notmatch '[\\/:*?"<>|]|^\.+$' -and (Test-Path -LiteralPath (Join-Path $script:chromeDir $Dir)) }
+# W jednym profilu wtyczka ma jedno konto, wiec profil nalezy najwyzej do jednego konta.
+function Set-ChromeProfile { param([string]$Id, [string]$Dir) if ($Dir) { foreach ($k in @($script:cfg.chrome.Keys)) { if ($script:cfg.chrome[$k] -eq $Dir) { $script:cfg.chrome.Remove($k) } }; $script:cfg.chrome[$Id] = $Dir } else { $script:cfg.chrome.Remove($Id) }; Save-Settings }
+# Okna Chrome maja w Windows identyfikator z profilem: Chrome albo Chrome.UserData.<profil>, tylko litery i cyfry.
+function Get-ChromeWindowId { param([string]$Dir) if ($Dir -eq 'Default') { return 'Chrome' }; return 'Chrome.UserData.' + ($Dir -replace '[^A-Za-z0-9]', '') }
+function Get-ChromeOpen {
+    if (-not ('Konta.Chrome' -as [type])) { Add-Code @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+namespace Konta { public static class Chrome {
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] public struct Key { public Guid Id; public uint Pid; }
+    [StructLayout(LayoutKind.Explicit, Size = 24)] public struct Val { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Ptr; }
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IStore { [PreserveSig] int GetCount(out uint c); [PreserveSig] int GetAt(uint i, out Key k); [PreserveSig] int GetValue(ref Key k, out Val v); }
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid g, out IStore s);
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref Val v);
+    delegate bool Each(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder b, int n);
+    public static string[] Ids() {
+        var r = new List<string>();
+        EnumWindows(delegate(IntPtr h, IntPtr p) {
+            var c = new StringBuilder(64); if (!IsWindowVisible(h) || GetClassNameW(h, c, 64) == 0 || c.ToString() != "Chrome_WidgetWin_1") return true;
+            var g = new Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"); IStore s; if (SHGetPropertyStoreForWindow(h, ref g, out s) != 0 || s == null) return true;
+            var k = new Key { Id = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Pid = 5 }; Val v;
+            if (s.GetValue(ref k, out v) == 0) { if (v.Type == 31) { string t = Marshal.PtrToStringUni(v.Ptr); if (t != null && !r.Contains(t)) r.Add(t); } PropVariantClear(ref v); }
+            Marshal.ReleaseComObject(s); return true;
+        }, IntPtr.Zero);
+        return r.ToArray();
+    }
+} }
+'@ }
+    return [Konta.Chrome]::Ids()
+}
+function Start-Chrome {
+    param([string]$Dir, [string]$Url)
+    $exe = Get-ChromeExe; if (-not $exe) { return $false }
+    $al = @(('"--profile-directory=' + $Dir + '"'), '--no-first-run', '--new-window'); if ($Url) { $al += '"' + $Url + '"' }
+    if ($testMode) { $script:chromeRun += $al -join ' '; return $true }
+    try { Start-Process -FilePath $exe -ArgumentList $al; return $true } catch { Write-Log "Chrome: $($_.Exception.Message)"; return $false }
+}
+# Przed otwarciem Claude, zeby okno Claude zostalo na wierzchu. Otwartego okna profilu nie dubluje, innych okien Chrome nie zamykam.
+function Open-ChromeFor {
+    param($Account)
+    if (-not $script:cfg.chromeOn) { return }
+    try {
+        $d = [string]$script:cfg.chrome[[string]$Account.Id]; if (-not (Test-ChromeProfile $d) -or @(Get-ChromeOpen) -contains (Get-ChromeWindowId $d)) { return }
+        if (Start-Chrome $d) { Write-Log "Chrome: otwieram profil konta $($Account.Label)" }
+    } catch { Write-Log "Chrome: $($_.Exception.Message)" }
+}
+function New-ChromeProfile {
+    param($Account)
+    $d = Get-ChromeOwn $Account.Id; $u = 'https://chromewebstore.google.com/detail/' + $script:chromeExt
+    if (-not (Start-Chrome $d $u)) { return }
+    Set-ChromeProfile $Account.Id $d; Update-Settings
+    Show-Sheet -Title 'Dokończ w nowym oknie Chrome' -Msg "Robisz to tylko raz dla tego konta.`n`n1. Kliknij «Dodaj do Chrome».`n2. Otwórz wtyczkę Claude i zaloguj się na to samo konto, co w Claude.`n3. Gotowe. Przy przełączeniu Cambio samo otworzy to okno." -Ok 'Rozumiem' -NoCancel
+}
+function Get-ChromeName {
+    param($Account, [string]$Dir)
+    if (-not $Dir) { return L 'Nie otwieraj' }; if ($Dir -eq (Get-ChromeOwn $Account.Id)) { return L 'Własny profil' }
+    $l = @(Get-ChromeProfiles); $i = [array]::IndexOf(@($l | ForEach-Object { $_.Id }), $Dir); if ($i -lt 0) { return L 'Wybierz profil' }
+    if ($script:cfg.hide) { return L "Profil $($i + 1)" }; return $l[$i].Name
+}
+function Get-ChromeRows {
+    if (-not $testMode -and -not (Get-ChromeExe)) { return }
+    $t = New-CfgToggle 'chromeOn'; $t.Add_Click({ Update-Settings })
+    New-Setting 'Przełączaj Chrome razem z kontem' 'Wtyczka Claude w Chrome działa tylko na tym samym koncie co Claude. Cambio otworzy okno Chrome z profilem wybranego konta.' $t
+    if (-not $script:cfg.chromeOn) { return }
+    $used = @($script:Accounts | ForEach-Object { Get-ChromeOwn $_.Id })
+    foreach ($a in $script:Accounts) {
+        $d = [string]$script:cfg.chrome[[string]$a.Id]; $own = Get-ChromeOwn $a.Id; if ($d -and $d -ne $own -and -not (Test-ChromeProfile $d)) { $d = '-' }
+        $n = Text '' 13.5 '#F4F4F5'; $n.Text = Get-ShownName $a; $n.VerticalAlignment = 'Center'
+        $b = Btn '' 'Btn' $a { param($b, $e) $b.ContextMenu.PlacementTarget = $b; $b.ContextMenu.Placement = 'Bottom'; $b.ContextMenu.IsOpen = $true }; $w = New-Object Windows.Controls.TextBlock; $w.Text = Get-ChromeName $a $d; $w.MaxWidth = 220; $w.TextTrimming = 'CharacterEllipsis'; $b.Content = $w
+        $m = New-Menu; $add = { param([string]$T, $Dir, [bool]$On, [scriptblock]$Do) $h = New-Object Windows.Controls.TextBlock; $h.Text = $T; $i = New-Object Windows.Controls.MenuItem; $i.Header = $h; $i.Tag = @{ A = $a; Dir = $Dir }; if ($On) { $h.FontWeight = 'SemiBold' }; $i.Add_Click($Do); [void]$m.Items.Add($i) }
+        $pick = { param($i, $e) Set-ChromeProfile $i.Tag.A.Id $i.Tag.Dir; Update-Settings }
+        foreach ($p in @(Get-ChromeProfiles)) { if ($used -notcontains $p.Id) { & $add (Get-ChromeName $a $p.Id) $p.Id ($p.Id -eq $d) $pick } }
+        if (Test-ChromeProfile $own) { & $add (L 'Własny profil') $own ($own -eq $d) $pick } else { & $add (L 'Utwórz własny profil') $own $false { param($i, $e) New-ChromeProfile $i.Tag.A } }
+        & $add (L 'Nie otwieraj') '' (-not $d) $pick; $b.ContextMenu = $m
+        Row (Columns @((New-Dot (Get-AccountColor $a) 10 '0,0,12,0'), $n) @('Auto', '*')) $b '16,9,16,9'
+    }
+}
 function Add-ReserveMark {
     # Kreska na pasku limitu: za nia zaczyna sie rezerwa.
     param($Bar)

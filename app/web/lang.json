@@ -1,4 +1,15 @@
 {"exact":[
+["Przełączaj Chrome razem z kontem", "Switch Chrome together with the account", "Переключать Chrome вместе с аккаунтом", "随账户一起切换 Chrome"],
+["Wtyczka Claude w Chrome działa tylko na tym samym koncie co Claude. Cambio otworzy okno Chrome z profilem wybranego konta.", "The Claude extension in Chrome only works on the same account as Claude. Cambio opens a Chrome window with the profile of the chosen account.", "Расширение Claude в Chrome работает только на том же аккаунте, что и Claude. Cambio откроет окно Chrome с профилем выбранного аккаунта.", "Chrome 中的 Claude 扩展只有与 Claude 使用同一账户时才能工作。Cambio 会打开所选账户对应的 Chrome 个人资料窗口。"],
+["Nie otwieraj", "Do not open", "Не открывать", "不打开"],
+["Własny profil", "Own profile", "Свой профиль", "专用个人资料"],
+["Utwórz własny profil", "Create its own profile", "Создать свой профиль", "创建专用个人资料"],
+["Wybierz profil", "Choose a profile", "Выберите профиль", "选择个人资料"],
+["Dokończ w nowym oknie Chrome", "Finish in the new Chrome window", "Завершите в новом окне Chrome", "请在新的 Chrome 窗口中完成"],
+["Robisz to tylko raz dla tego konta.", "You do this only once for this account.", "Это нужно сделать один раз для этого аккаунта.", "此账户只需设置一次。"],
+["1. Kliknij «Dodaj do Chrome».", "1. Click “Add to Chrome”.", "1. Нажмите «Установить».", "1. 点击“添加至 Chrome”。"],
+["2. Otwórz wtyczkę Claude i zaloguj się na to samo konto, co w Claude.", "2. Open the Claude extension and sign in to the same account as in Claude.", "2. Откройте расширение Claude и войдите в тот же аккаунт, что и в Claude.", "2. 打开 Claude 扩展，登录与 Claude 相同的账户。"],
+["3. Gotowe. Przy przełączeniu Cambio samo otworzy to okno.", "3. Done. Cambio will open this window itself when you switch.", "3. Готово. При переключении Cambio само откроет это окно.", "3. 完成。切换账户时 Cambio 会自动打开此窗口。"],
 ["Wszystkie konta", "All accounts", "Все аккаунты", "所有账户"],
 ["Wybierz konta", "Choose accounts", "Выбрать аккаунты", "选择账户"],
 ["Konta liczone do wszystkich", "Accounts counted in the total", "Аккаунты в общей сумме", "计入合计的账户"],
@@ -123,6 +134,7 @@
 ["Nie ma już tego folderu", "This folder no longer exists", "Этой папки больше нет", "该文件夹已不存在"],
 ["Został przeniesiony albo usunięty.", "It was moved or deleted.", "Она перемещена или удалена.", "它已被移动或删除。"]
 ],"patterns":[
+["^Profil (\\d+)$", "Profile $1", "Профиль $1", "个人资料 $1"],
 ["^Wszystkie konta \\((\\d+) z (\\d+)\\)$", "All accounts ($1 of $2)", "Все аккаунты ($1 из $2)", "所有账户（$1/$2）"],
 ["^Tylko konto: (.+)\\. Koszt to szacunek według cennika API, nie faktura\\.$", "Only account: $1. Cost is an estimate from API prices, not an invoice.", "Только аккаунт: $1. Стоимость — оценка по ценам API, не счёт.", "仅限账户：$1。费用按 API 价格估算，并非账单。"],
 ["^Suma wybranych kont: (.+)\\. Koszt to szacunek według cennika API, nie faktura\\.$", "Sum of the chosen accounts: $1. Cost is an estimate from API prices, not an invoice.", "Сумма по выбранным аккаунтам: $1. Стоимость — оценка по ценам API, не счёт.", "所选账户合计：$1。费用按 API 价格估算，并非账单。"],

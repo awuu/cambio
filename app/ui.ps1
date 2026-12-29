@@ -306,9 +306,10 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 # ============================================================ Ustawienia
 
 $SettingsPath = Join-Path $DataDir 'settings.json'
-$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; pick = 'free'; order = @(); hide = $false; sumSkip = @(); noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
+$script:cfg = @{ watch = 'notify'; threshold = 90; island = $true; isleMode = 'pin'; isleOff = @(); isleW = 540; name = ''; hello = $false; isleH = 0; isleChats = 'auto'; clip = $true; theme = 'dark'; accent = '#D97757'; noteReset = $true; noteDone = $true; hotAcc = 'Ctrl+Alt+K'; hotFind = 'Ctrl+Alt+F'; backFull = $false; backSend = $false; backHost = ''; weekBackup = $false; weekReport = $true; autoUpdate = $false; autoFolder = $true; lastReport = ''; lastBackup = ''; lang = 'en'; agents = @('codex', 'opencode', 'antigravity'); v = 1; webMode = 'off'; webUrl = ''; awake = $true; notePhone = $false; reserve = 0; pick = 'free'; order = @(); hide = $false; sumSkip = @(); chromeOn = $false; chrome = @{}; noteSpike = $true; noteTwo = $true; edge = $true; soundDone = ''; soundWait = ''; textSize = 1.0; seenVersion = ''; lock = $false; lockHello = $false; lockAfter = 5 }
 $j = Read-Json $SettingsPath
 if ($j) { foreach ($k in @($script:cfg.Keys)) { if ($null -ne $j.$k -and -not ($j.$k -is [string] -and -not $j.$k)) { $script:cfg[$k] = $j.$k } } }
+$h = @{}; if ($j -and $j.chrome) { foreach ($p in $j.chrome.PSObject.Properties) { if ($p.Value) { $h[$p.Name] = [string]$p.Value } } }; $script:cfg.chrome = $h
 if ($j -and $j.web -and -not $j.webMode) { $script:cfg.webMode = 'server' }
 if ($j -and -not $j.v) { $script:cfg.agents = @(@($script:cfg.agents) + 'antigravity' | Select-Object -Unique) }
 if (-not $j -or $j.v -lt 2) { $script:cfg.isleOff = @(@($script:cfg.isleOff | Where-Object { $_ }) + 'tokens' | Select-Object -Unique) }; $script:cfg.v = 3
@@ -1608,6 +1609,7 @@ function Update-Settings {
         'acc' {
             , (New-Group (Get-OrderRows))
             , (New-Group @((Get-ReserveRow), (New-Setting 'Nazwa konta na oknie Claude' 'Czarny pasek z nazwą i kolorem konta u góry okna, gdy masz co najmniej dwa konta.' (New-CfgToggle 'edge'))))
+            $cr = @(Get-ChromeRows); if ($cr.Count) { , (New-Group $cr) }
             , (Section 'Agenci')
             , (New-Group @((& $agent 'codex' 'Codex' 'Tokeny i limity.'), (& $agent 'opencode' 'OpenCode' 'Tokeny i koszt, bez limitów.'), (& $agent 'antigravity' 'Antigravity' 'Tokeny i limity.')))
         }
@@ -2424,7 +2426,7 @@ function Start-Switch {
     } else { Show-Sheet -Title "Otwieram: $(Get-ShownName $Account)" -Msg $(if (@(Get-OpenIds).Count) { 'Zamykam Claude, przenoszę czaty, nazwy i przypięcia, otwieram konto...' } else { 'Uzupełniam czaty i otwieram konto...' }) -Ok 'OK' -Busy }
     $script:resume = $null; $script:wasBusy = @(if (-not $ForSignIn) { try { Get-BusyChats } catch { } })
     Remove-Item -LiteralPath (Join-Path $DataDir 'switch-error.txt') -ErrorAction SilentlyContinue
-    $script:switchSignIn = $ForSignIn; $script:switchTo = $Account
+    $script:switchSignIn = $ForSignIn; $script:switchTo = $Account; if (-not $ForSignIn) { Open-ChromeFor $Account }
     $al = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $SelfPath + '"'), '-Switch', ('"' + $Account.Id + '"'))
     if ($ForSignIn) { $al += '-SignIn' }; if ($ForceRestart) { $al += '-Restart' }
     Start-Job2 'switch' 'powershell.exe' $al
